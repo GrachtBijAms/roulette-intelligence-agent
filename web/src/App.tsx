@@ -42,7 +42,7 @@ export default function App() {
   async function refreshSessions(preferredId?: string) {
     const result = await api<{ sessions: Session[] }>('/sessions');
     setSessions(result.sessions);
-    const nextId = preferredId ?? activeId ?? result.sessions[0]?.id ?? '';
+    const nextId = preferredId || activeId || result.sessions[0]?.id || '';
     if (nextId) setActiveId(nextId);
     else setDetails(null);
   }
