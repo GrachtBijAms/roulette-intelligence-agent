@@ -48,6 +48,9 @@ SQLite data is stored in `data/roulette.sqlite` by default. Set `DATABASE_PATH` 
 - Record individual spin results from 0 to 36.
 - Import CSV or JSON spin history.
 - View observed number frequencies and recent results.
+- Analyse the four standard French wheel groups: Voisins du Zéro, Tiers du Cylindre (also called Petite Série / 5/8 Series), Orphelins, and Jeu Zéro.
+- View observed sector hit rates against each sector's theoretical pocket-count baseline.
+- See two physical wheel neighbours on either side of the latest result.
 - Undo the latest recorded spin.
 - Run walk-forward numerical-range backtests.
 - Compare observed hit rate with the theoretical range baseline.
@@ -66,6 +69,7 @@ All endpoints are prefixed with `/api`.
 | DELETE | `/sessions/:sessionId/spins/:spinId` | Delete a specific spin |
 | POST | `/sessions/:sessionId/undo` | Undo the latest spin |
 | GET | `/sessions/:sessionId/stats` | Read basic session statistics |
+| GET | `/sessions/:sessionId/sectors?radius=2` | Analyse French wheel sectors and latest physical neighbours |
 | POST | `/sessions/:sessionId/import` | Import CSV or JSON spin history |
 | POST | `/sessions/:sessionId/backtest` | Run a walk-forward numerical-range backtest |
 
@@ -107,6 +111,10 @@ The response includes observed hit rate, theoretical baseline (`rangeSize / 37`)
 npm test
 npm run build
 ```
+
+### Wheel sectors
+
+The sector analysis uses the European wheel order. The three main sectors (Voisins du Zéro, Tiers du Cylindre, and Orphelins) cover all 37 pockets without overlap. Jeu Zéro is a separate 7-pocket group that overlaps Voisins du Zéro. Petite Série, Small Series, and 5/8 Series are displayed as alternate names for Tiers du Cylindre, not as additional groups. The sector endpoint accepts `radius` from 0 to 18 (default 2) to return that many physical wheel neighbours on either side of the latest number, including the latest number itself.
 
 ## Statistical and data-source boundaries
 
