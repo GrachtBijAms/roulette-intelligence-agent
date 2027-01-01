@@ -7,7 +7,7 @@ type SessionDetails = Session & { spinCount: number; spins: Spin[] };
 type Sector = { id: string; name: string; alternateNames: string[]; numbers: number[]; pocketCount: number; hits: number; observedRate: number; theoreticalRate: number; differenceFromBaseline: number };
 type SectorAnalysis = { spinCount: number; latestNumber: number | null; neighbourRadius: number; physicalNeighbours: number[]; sectors: Sector[] };
 type NeighbourRadiusResult = { radius: number; pocketCount: number; evaluatedSpins: number; hits: number; hitRate: number; theoreticalRate: number; differenceFromBaseline: number };
-type NeighbourWindowResult = { label: string; requestedSpins: number | null; availableSpins: number; evaluatedSpins: number; radii: NeighbourRadiusResult[]; bestObservedRadius: number | null };
+type NeighbourWindowResult = { label: string; requestedSpins: number | null; availableSpins: number; evaluatedSpins: number; radii: NeighbourRadiusResult[]; bestRadiusVsBaseline: number | null };
 type NeighbourPerformance = { totalSpins: number; windows: NeighbourWindowResult[] };
 type Backtest = {
   totalHistoricalSpins: number; evaluatedSpins: number; rangeSize: number;
@@ -232,14 +232,14 @@ export default function App() {
             <p className="section-copy">For each pair of consecutive spins, the previous number defines a wheel window and the next number is checked against it. Each radius is tested independently on the same historical window.</p>
             <div className="neighbour-performance-grid">
               {neighbourPerformance?.windows.map((window) => {
-                const best = window.bestObservedRadius === null ? null : window.radii[window.bestObservedRadius];
+                const best = window.bestRadiusVsBaseline === null ? null : window.radii[window.bestRadiusVsBaseline];
                 return <article className="performance-card" key={window.label}>
                   <div className="performance-heading"><h3>{window.label}</h3><span>{window.availableSpins.toLocaleString()} spins</span></div>
-                  <div className="performance-summary"><div><span>Evaluated transitions</span><b>{window.evaluatedSpins.toLocaleString()}</b></div><div><span>Highest observed rate</span><b>{best ? `${(best.hitRate * 100).toFixed(2)}%` : '—'}</b></div><div><span>Radius at highest rate</span><b>{best ? `${best.radius} · ${best.pocketCount} pockets` : '—'}</b></div></div>
+                  <div className="performance-summary"><div><span>Evaluated transitions</span><b>{window.evaluatedSpins.toLocaleString()}</b></div><div><span>Largest excess vs baseline</span><b>{best ? `${(best.hitRate * 100).toFixed(2)}%` : '—'}</b></div><div><span>Radius with largest excess</span><b>{best ? `${best.radius} · ${best.pocketCount} pockets` : '—'}</b></div></div>
                   <div className="performance-table-wrap"><table className="performance-table"><thead><tr><th>Radius</th><th>Pockets</th><th>Hits</th><th>Observed</th><th>Baseline</th><th>Difference</th></tr></thead><tbody>
-                    {window.radii.map((item) => <tr key={item.radius} className={item.radius === window.bestObservedRadius ? 'best-radius' : ''}><td>{item.radius}</td><td>{item.pocketCount}</td><td>{item.hits}</td><td>{(item.hitRate * 100).toFixed(2)}%</td><td>{(item.theoreticalRate * 100).toFixed(2)}%</td><td className={item.differenceFromBaseline >= 0 ? 'positive' : ''}>{item.differenceFromBaseline >= 0 ? '+' : ''}{(item.differenceFromBaseline * 100).toFixed(2)} pp</td></tr>)}
+                    {window.radii.map((item) => <tr key={item.radius} className={item.radius === window.bestRadiusVsBaseline ? 'best-radius' : ''}><td>{item.radius}</td><td>{item.pocketCount}</td><td>{item.hits}</td><td>{(item.hitRate * 100).toFixed(2)}%</td><td>{(item.theoreticalRate * 100).toFixed(2)}%</td><td className={item.differenceFromBaseline >= 0 ? 'positive' : ''}>{item.differenceFromBaseline >= 0 ? '+' : ''}{(item.differenceFromBaseline * 100).toFixed(2)} pp</td></tr>)}
                   </tbody></table></div>
-                  <p className="chart-caption">Highest observed rate is descriptive and is not evidence that this radius will perform better in future spins.</p>
+                  <p className="chart-caption">Largest historical excess over baseline is descriptive only; checking many radii creates selection bias.</p>
                 </article>;
               })}
             </div>
