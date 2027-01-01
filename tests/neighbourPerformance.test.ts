@@ -8,8 +8,9 @@ describe('walk-forward wheel neighbour performance', () => {
     const all = result.windows.find((window) => window.label === 'All history')!;
     expect(all.evaluatedSpins).toBe(3);
     expect(all.radii[0]?.hits).toBe(0);
-    expect(all.radii[1]?.hits).toBe(3);
+    expect(all.radii[1]?.hits).toBe(2);
     expect(all.radii[1]?.theoreticalRate).toBeCloseTo(3 / 37);
+    expect(all.radii[2]?.hits).toBe(3);
   });
 
   it('returns last-120, last-500 and full-history windows', () => {
