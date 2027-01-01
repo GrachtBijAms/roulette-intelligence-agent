@@ -9,7 +9,7 @@ import { RouletteService } from './services/rouletteService.js';
 export function createApp(db: SqliteDatabase) {
   const app = express();
   app.use(cors());
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({ limit: '5mb' }));
   app.use('/api', createApiRouter(new RouletteService(db)));
 
   // Serve the production Vite build when web-dist exists. During development,
