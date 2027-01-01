@@ -44,7 +44,7 @@ export function parseSpinImport(format: ImportFormat, input: string | unknown[])
     }
   }
 
-  if (values.length < 1 || values.length > 5000) throw new Error('Import must contain between 1 and 5,000 spin results.');
+  if (values.length < 1 || values.length > 100000) throw new Error('Import must contain between 1 and 100,000 spin results.');
   return values.map((value, index) => {
     if (value && typeof value === 'object' && 'number' in value) {
       return validateSpin((value as { number: unknown }).number, index);
