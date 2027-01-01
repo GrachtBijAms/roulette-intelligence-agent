@@ -66,11 +66,13 @@ export function createApiRouter(service: RouletteService): Router {
       } catch (error) {
         throw new ValidationError(error instanceof Error ? error.message : 'Invalid import data.');
       }
-      const imported = [];
+      let imported = 0;
       for (let index = 0; index < numbers.length; index += 500) {
-        imported.push(...service.addSpins(req.params.sessionId, numbers.slice(index, index + 500)));
+        const batch = numbers.slice(index, index + 500);
+        service.addSpins(req.params.sessionId, batch);
+        imported += batch.length;
       }
-      res.status(201).json({ imported: imported.length, spins: imported });
+      res.status(201).json({ imported });
     } catch (error) { next(error); }
   });
 
