@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { NotFoundError, RouletteService, ValidationError } from '../services/rouletteService.js';
+import { runRangeBacktest } from '../services/backtestService.js';
+import { parseSpinImport } from '../services/spinImporter.js';
 
 const createSessionSchema = z.object({ name: z.string().trim().min(1).max(100) });
 const addSpinsSchema = z.object({
@@ -50,6 +52,43 @@ export function createApiRouter(service: RouletteService): Router {
   router.post('/sessions/:sessionId/undo', (req, res, next) => {
     try { res.json({ undone: service.undoLastSpin(req.params.sessionId) }); }
     catch (error) { next(error); }
+  });
+
+  router.post('/sessions/:sessionId/import', (req, res, next) => {
+    try {
+      const body = z.object({
+        format: z.enum(['csv', 'json']),
+        data: z.union([z.string(), z.array(z.unknown())]),
+      }).parse(req.body);
+      let numbers: number[];
+      try {
+        numbers = parseSpinImport(body.format, body.data);
+      } catch (error) {
+        throw new ValidationError(error instanceof Error ? error.message : 'Invalid import data.');
+      }
+      const imported = [];
+      for (let index = 0; index < numbers.length; index += 500) {
+        imported.push(...service.addSpins(req.params.sessionId, numbers.slice(index, index + 500)));
+      }
+      res.status(201).json({ imported: imported.length, spins: imported });
+    } catch (error) { next(error); }
+  });
+
+  router.post('/sessions/:sessionId/backtest', (req, res, next) => {
+    try {
+      const body = z.object({
+        rangeSize: z.number().int().min(1).max(37),
+        minHistorySpins: z.number().int().min(1).optional(),
+        rollingWindow: z.number().int().min(1).optional(),
+      }).parse(req.body);
+      const session = service.getSession(req.params.sessionId);
+      const result = runRangeBacktest(session.spins.map((spin) => spin.number), body);
+      res.json({ backtest: result });
+    } catch (error) {
+      if (error instanceof Error && !(error instanceof ValidationError) && !(error instanceof NotFoundError) && !(error instanceof z.ZodError)) {
+        next(new ValidationError(error.message));
+      } else next(error);
+    }
   });
 
   router.get('/sessions/:sessionId/stats', (req, res, next) => {
