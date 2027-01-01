@@ -1,0 +1,78 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { NotFoundError, RouletteService, ValidationError } from '../services/rouletteService.js';
+
+const createSessionSchema = z.object({ name: z.string().trim().min(1).max(100) });
+const addSpinsSchema = z.object({
+  number: z.number().int().min(0).max(36).optional(),
+  numbers: z.array(z.number().int().min(0).max(36)).min(1).max(500).optional(),
+}).refine((value) => (value.number !== undefined) !== (value.numbers !== undefined), {
+  message: 'Provide either "number" or "numbers", but not both.',
+});
+
+export function createApiRouter(service: RouletteService): Router {
+  const router = Router();
+
+  router.get('/health', (_req, res) => res.json({ status: 'ok', roulette: 'european', validNumbers: '0-36' }));
+
+  router.post('/sessions', (req, res, next) => {
+    try {
+      const body = createSessionSchema.parse(req.body);
+      res.status(201).json({ session: service.createSession(body.name) });
+    } catch (error) { next(error); }
+  });
+
+  router.get('/sessions', (_req, res) => res.json({ sessions: service.listSessions() }));
+
+  router.get('/sessions/:sessionId', (req, res, next) => {
+    try { res.json({ session: service.getSession(req.params.sessionId) }); }
+    catch (error) { next(error); }
+  });
+
+  router.post('/sessions/:sessionId/spins', (req, res, next) => {
+    try {
+      const body = addSpinsSchema.parse(req.body);
+      const numbers = body.numbers ?? [body.number as number];
+      const spins = service.addSpins(req.params.sessionId, numbers);
+      res.status(201).json({ added: spins.length, spins });
+    } catch (error) { next(error); }
+  });
+
+  router.delete('/sessions/:sessionId/spins/:spinId', (req, res, next) => {
+    try {
+      const spinId = Number(req.params.spinId);
+      if (!Number.isSafeInteger(spinId) || spinId < 1) throw new ValidationError('Spin ID must be a positive integer.');
+      service.deleteSpin(req.params.sessionId, spinId);
+      res.status(204).send();
+    } catch (error) { next(error); }
+  });
+
+  router.post('/sessions/:sessionId/undo', (req, res, next) => {
+    try { res.json({ undone: service.undoLastSpin(req.params.sessionId) }); }
+    catch (error) { next(error); }
+  });
+
+  router.get('/sessions/:sessionId/stats', (req, res, next) => {
+    try { res.json({ stats: service.getSessionStats(req.params.sessionId) }); }
+    catch (error) { next(error); }
+  });
+
+  return router;
+}
+
+export function errorHandler(error: unknown, _req: import('express').Request, res: import('express').Response, _next: import('express').NextFunction): void {
+  if (error instanceof z.ZodError) {
+    res.status(400).json({ error: 'Validation failed', details: error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })) });
+    return;
+  }
+  if (error instanceof ValidationError) {
+    res.status(400).json({ error: error.message });
+    return;
+  }
+  if (error instanceof NotFoundError) {
+    res.status(404).json({ error: error.message });
+    return;
+  }
+  console.error(error);
+  res.status(500).json({ error: 'Internal server error.' });
+}
