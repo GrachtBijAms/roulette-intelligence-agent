@@ -4,6 +4,8 @@ import type { FormEvent } from 'react';
 type Session = { id: string; name: string; createdAt: string; spinCount?: number; latestNumber?: number | null };
 type Spin = { id: number; number: number; sequence: number; createdAt: string };
 type SessionDetails = Session & { spinCount: number; spins: Spin[] };
+type Sector = { id: string; name: string; alternateNames: string[]; numbers: number[]; pocketCount: number; hits: number; observedRate: number; theoreticalRate: number; differenceFromBaseline: number };
+type SectorAnalysis = { spinCount: number; latestNumber: number | null; neighbourRadius: number; physicalNeighbours: number[]; sectors: Sector[] };
 type Backtest = {
   totalHistoricalSpins: number; evaluatedSpins: number; rangeSize: number;
   hits: number; misses: number; hitRate: number; theoreticalHitRate: number;
@@ -30,6 +32,7 @@ export default function App() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeId, setActiveId] = useState('');
   const [details, setDetails] = useState<SessionDetails | null>(null);
+  const [sectorAnalysis, setSectorAnalysis] = useState<SectorAnalysis | null>(null);
   const [sessionName, setSessionName] = useState('My roulette session');
   const [spinValue, setSpinValue] = useState('');
   const [rangeSize, setRangeSize] = useState(12);
@@ -51,6 +54,8 @@ export default function App() {
     if (!id) return;
     const result = await api<{ session: SessionDetails }>(`/sessions/${id}`);
     setDetails(result.session);
+    const sectorResult = await api<{ analysis: SectorAnalysis }>(`/sessions/${id}/sectors?radius=2`);
+    setSectorAnalysis(sectorResult.analysis);
     setBacktest(null);
   }
 
@@ -191,6 +196,26 @@ export default function App() {
           <section className="panel">
             <div className="panel-heading"><div><p className="eyebrow">HISTORY</p><h2>Recent results</h2></div><span className="muted">Newest first</span></div>
             <div className="result-strip">{recent.length ? recent.map((spin) => <span className={spin.number === 0 ? 'result-ball zero' : 'result-ball'} key={spin.id}>{spin.number}</span>) : <p className="empty">No results yet. Add a spin or import a history file.</p>}</div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">EUROPEAN WHEEL · FRENCH SECTORS</p><h2>Wheel Sector Intelligence</h2></div><span className="analysis-tag">DESCRIPTIVE</span></div>
+            <p className="section-copy">Sector membership follows the standard European wheel layout. Petite Série is shown as an alternate name for Tiers du Cylindre, not as an extra sector.</p>
+            <div className="neighbour-box">
+              <div><span className="mini-label">LATEST NUMBER</span><strong>{sectorAnalysis?.latestNumber ?? '—'}</strong></div>
+              <div className="neighbour-detail"><span className="mini-label">PHYSICAL WHEEL · 2 NEIGHBOURS EACH SIDE</span><div className="neighbour-balls">{sectorAnalysis?.physicalNeighbours.length ? sectorAnalysis.physicalNeighbours.map((number, index) => <span className={number === 0 ? 'result-ball zero' : 'result-ball'} key={index}>{number}</span>) : <span className="empty">Add results to calculate wheel neighbours.</span>}</div></div>
+            </div>
+            <div className="sector-grid">
+              {sectorAnalysis?.sectors.map((sector) => <article className="sector-card" key={sector.id}>
+                <div className="sector-title"><h3>{sector.name}</h3><span>{sector.pocketCount} pockets</span></div>
+                {sector.alternateNames.length > 0 && <p className="sector-alias">{sector.alternateNames.join(' · ')}</p>}
+                <p className="sector-numbers">{sector.numbers.join(' · ')}</p>
+                <div className="sector-stats"><div><span>Observed</span><b>{(sector.observedRate * 100).toFixed(1)}%</b></div><div><span>Baseline</span><b>{(sector.theoreticalRate * 100).toFixed(1)}%</b></div><div><span>Hits</span><b>{sector.hits}</b></div></div>
+                <div className="sector-track"><i style={{ width: (Math.min(100, sector.observedRate * 100)) + '%' }} /></div>
+                <small className={sector.differenceFromBaseline >= 0 ? 'sector-difference positive' : 'sector-difference'}>{sector.differenceFromBaseline >= 0 ? '+' : ''}{(sector.differenceFromBaseline * 100).toFixed(2)} pp vs baseline</small>
+              </article>)}
+            </div>
+            <p className="chart-caption">Observed rates describe this session only. The baseline is the sector's pocket count divided by 37; recent history does not change the next-spin probability.</p>
           </section>
 
           <section className="panel backtest-panel">
