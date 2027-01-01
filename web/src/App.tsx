@@ -6,6 +6,9 @@ type Spin = { id: number; number: number; sequence: number; createdAt: string };
 type SessionDetails = Session & { spinCount: number; spins: Spin[] };
 type Sector = { id: string; name: string; alternateNames: string[]; numbers: number[]; pocketCount: number; hits: number; observedRate: number; theoreticalRate: number; differenceFromBaseline: number };
 type SectorAnalysis = { spinCount: number; latestNumber: number | null; neighbourRadius: number; physicalNeighbours: number[]; sectors: Sector[] };
+type NeighbourRadiusResult = { radius: number; pocketCount: number; evaluatedSpins: number; hits: number; hitRate: number; theoreticalRate: number; differenceFromBaseline: number };
+type NeighbourWindowResult = { label: string; requestedSpins: number | null; availableSpins: number; evaluatedSpins: number; radii: NeighbourRadiusResult[]; bestObservedRadius: number | null };
+type NeighbourPerformance = { totalSpins: number; windows: NeighbourWindowResult[] };
 type Backtest = {
   totalHistoricalSpins: number; evaluatedSpins: number; rangeSize: number;
   hits: number; misses: number; hitRate: number; theoreticalHitRate: number;
@@ -33,6 +36,7 @@ export default function App() {
   const [activeId, setActiveId] = useState('');
   const [details, setDetails] = useState<SessionDetails | null>(null);
   const [sectorAnalysis, setSectorAnalysis] = useState<SectorAnalysis | null>(null);
+  const [neighbourPerformance, setNeighbourPerformance] = useState<NeighbourPerformance | null>(null);
   const [neighbourRadius, setNeighbourRadius] = useState(2);
   const [sessionName, setSessionName] = useState('My roulette session');
   const [spinValue, setSpinValue] = useState('');
@@ -57,6 +61,8 @@ export default function App() {
     setDetails(result.session);
     const sectorResult = await api<{ analysis: SectorAnalysis }>(`/sessions/${id}/sectors?radius=${neighbourRadius}`);
     setSectorAnalysis(sectorResult.analysis);
+    const performanceResult = await api<{ analysis: NeighbourPerformance }>(`/sessions/${id}/neighbour-performance`);
+    setNeighbourPerformance(performanceResult.analysis);
     setBacktest(null);
   }
 
@@ -218,6 +224,26 @@ export default function App() {
               </article>)}
             </div>
             <p className="chart-caption">The highlighted wheel window is an exploratory neighbour set, not a prediction. Observed rates describe this session only; recent history does not change the next-spin probability.</p>
+          </section>
+
+
+          <section className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">WALK-FORWARD · PHYSICAL WHEEL</p><h2>Neighbour Performance Analysis</h2></div><span className="analysis-tag">HISTORICAL</span></div>
+            <p className="section-copy">For each pair of consecutive spins, the previous number defines a wheel window and the next number is checked against it. Each radius is tested independently on the same historical window.</p>
+            <div className="neighbour-performance-grid">
+              {neighbourPerformance?.windows.map((window) => {
+                const best = window.bestObservedRadius === null ? null : window.radii[window.bestObservedRadius];
+                return <article className="performance-card" key={window.label}>
+                  <div className="performance-heading"><h3>{window.label}</h3><span>{window.availableSpins.toLocaleString()} spins</span></div>
+                  <div className="performance-summary"><div><span>Evaluated transitions</span><b>{window.evaluatedSpins.toLocaleString()}</b></div><div><span>Highest observed rate</span><b>{best ? `${(best.hitRate * 100).toFixed(2)}%` : '—'}</b></div><div><span>Radius at highest rate</span><b>{best ? `${best.radius} · ${best.pocketCount} pockets` : '—'}</b></div></div>
+                  <div className="performance-table-wrap"><table className="performance-table"><thead><tr><th>Radius</th><th>Pockets</th><th>Hits</th><th>Observed</th><th>Baseline</th><th>Difference</th></tr></thead><tbody>
+                    {window.radii.map((item) => <tr key={item.radius} className={item.radius === window.bestObservedRadius ? 'best-radius' : ''}><td>{item.radius}</td><td>{item.pocketCount}</td><td>{item.hits}</td><td>{(item.hitRate * 100).toFixed(2)}%</td><td>{(item.theoreticalRate * 100).toFixed(2)}%</td><td className={item.differenceFromBaseline >= 0 ? 'positive' : ''}>{item.differenceFromBaseline >= 0 ? '+' : ''}{(item.differenceFromBaseline * 100).toFixed(2)} pp</td></tr>)}
+                  </tbody></table></div>
+                  <p className="chart-caption">Highest observed rate is descriptive and is not evidence that this radius will perform better in future spins.</p>
+                </article>;
+              })}
+            </div>
+            <p className="disclaimer">This is a historical walk-forward comparison, not a predictive model. Testing many radii and selecting the best after seeing the data creates selection bias; fair roulette spins remain independent. The theoretical baseline for radius r is (2r + 1) / 37.</p>
           </section>
 
           <section className="panel backtest-panel">
