@@ -38,3 +38,17 @@ describe('walk-forward range backtest', () => {
     expect(() => runRangeBacktest([1, 2], { rangeSize: 2, minHistorySpins: 2 })).toThrow(/minHistorySpins/);
   });
 });
+
+describe('large historical imports', () => {
+  it('accepts 100000 valid spin outcomes', () => {
+    const values = Array<number>(100000).fill(0).map((_, index) => index % 37);
+    const imported = parseSpinImport('json', values);
+    expect(imported).toHaveLength(100000);
+    expect(imported[99999]).toBe(99999 % 37);
+  });
+
+  it('rejects imports larger than 100000 outcomes', () => {
+    const values = Array<number>(100001).fill(7);
+    expect(() => parseSpinImport('json', values)).toThrow(/100,000/);
+  });
+});
