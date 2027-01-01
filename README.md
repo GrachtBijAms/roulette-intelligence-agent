@@ -1,6 +1,6 @@
-# Roulette Intelligence Agent — Phase 1
+# Roulette Intelligence Agent — Phase 2
 
-A local TypeScript API for manually collecting European roulette spin results. Phase 1 focuses on reliable input, session history, and SQLite persistence. It does not make betting recommendations or claim to predict independent roulette outcomes.
+A local TypeScript API for collecting European roulette spin results, importing historical CSV/JSON data, and evaluating a transparent walk-forward numerical-range strategy. It does not make betting recommendations or claim to predict independent roulette outcomes.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ All routes are prefixed with `/api`.
 | POST | `/sessions/:sessionId/spins` | Add one or many spin results |
 | DELETE | `/sessions/:sessionId/spins/:spinId` | Delete a specific spin |
 | POST | `/sessions/:sessionId/undo` | Undo the latest spin |
-| GET | `/sessions/:sessionId/stats` | Read basic session statistics |
+| GET | `/sessions/:sessionId/stats` | Read basic session statistics |\n| POST | `/sessions/:sessionId/import` | Import CSV or JSON spin history |\n| POST | `/sessions/:sessionId/backtest` | Run walk-forward numerical-range backtest |
 
 ### Examples
 
@@ -94,3 +94,41 @@ npm run build
 ## Phase 1 boundary
 
 This phase stores and manages observations only. Frequency analysis, range ranking, wheel-sector calculations, backtesting, and the React dashboard are subsequent phases. A fair roulette wheel gives each pocket a 1/37 chance on each spin; historical frequency does not make a number due or establish an increased chance on the next spin.
+
+## Historical import
+
+Import accepts up to 5,000 results per request. CSV can be a single column or a comma-separated sequence. A CSV header named `number`, `result`, or `spin` is supported. JSON can be an array of numbers/objects with a `number` field, or an object containing a `spins` or `results` array. Every value must be an integer from 0 to 36; validation completes before the import is written.
+
+CSV example:
+
+```bash
+curl -X POST http://localhost:3000/api/sessions/SESSION_ID/import \\
+  -H 'Content-Type: application/json' \\
+  -d '{"format":"csv","data":"number\\n0\\n17\\n36"}'
+```
+
+JSON example:
+
+```bash
+curl -X POST http://localhost:3000/api/sessions/SESSION_ID/import \\
+  -H 'Content-Type: application/json' \\
+  -d '{"format":"json","data":[0,17,36,12,8]}'
+```
+
+## Walk-forward backtesting
+
+The backtest chooses the contiguous numerical range of the requested size that appeared most often in prior spins, then tests that selected range against the next spin. It repeats this process through the session without using future spins to choose a range. Ties are resolved by choosing the lowest starting number. Numerical ranges do not wrap from 36 to 0.
+
+```bash
+curl -X POST http://localhost:3000/api/sessions/SESSION_ID/backtest \\
+  -H 'Content-Type: application/json' \\
+  -d '{"rangeSize":12,"minHistorySpins":37,"rollingWindow":50}'
+```
+
+The response includes hit rate, theoretical baseline (`rangeSize / 37`), expected hits under that baseline, difference from baseline, longest miss streak, rolling hit rates, and how often each selected range was used. The default warm-up is 37 historical spins. Use at least 38 recorded spins with the defaults.
+
+**Interpretation:** This is a descriptive test of one simple range-selection rule. European roulette spins are independent under the fair-wheel model; a historical hit rate above the theoretical baseline does not prove a persistent edge or predict the next result.
+
+## Phase 2 boundary
+
+The importer reads files/data supplied by the user. It does not scrape casino websites, automate casino accounts, or bypass provider restrictions. Provider-specific collection can be considered separately where an authorised export or API is available.
