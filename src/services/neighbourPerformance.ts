@@ -16,7 +16,7 @@ export interface NeighbourWindowResult {
   availableSpins: number;
   evaluatedSpins: number;
   radii: NeighbourRadiusResult[];
-  bestObservedRadius: number | null;
+  bestRadiusVsBaseline: number | null;
 }
 
 export interface WheelNeighbourPerformance {
@@ -65,8 +65,8 @@ export function analyseNeighbourPerformance(spins: number[]): WheelNeighbourPerf
       const theoreticalRate = pocketCount / 37;
       return { radius, pocketCount, evaluatedSpins, hits, hitRate, theoreticalRate, differenceFromBaseline: hitRate - theoreticalRate };
     });
-    const best = evaluatedSpins ? [...radii].sort((a, b) => b.hitRate - a.hitRate || a.radius - b.radius)[0] : undefined;
-    return { label, requestedSpins, availableSpins: sample.length, evaluatedSpins, radii, bestObservedRadius: best?.radius ?? null };
+    const best = evaluatedSpins ? [...radii].sort((a, b) => b.differenceFromBaseline - a.differenceFromBaseline || a.radius - b.radius)[0] : undefined;
+    return { label, requestedSpins, availableSpins: sample.length, evaluatedSpins, radii, bestRadiusVsBaseline: best?.radius ?? null };
   });
 
   return { totalSpins: spins.length, windows };
