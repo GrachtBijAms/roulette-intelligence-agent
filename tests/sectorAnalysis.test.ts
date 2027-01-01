@@ -25,7 +25,7 @@ describe('European wheel sectors', () => {
   it('uses the European wheel order to find physical neighbours around zero', () => {
     expect(EUROPEAN_WHEEL_ORDER).toHaveLength(37);
     const result = analyseWheelSectors([17, 0], 2);
-    expect(result.physicalNeighbours).toEqual([19, 4, 21, 2, 25]);
+    expect(result.physicalNeighbours).toEqual([3, 26, 0, 32, 15]);
   });
 
   it('calculates observed and theoretical sector rates from the session history', () => {
