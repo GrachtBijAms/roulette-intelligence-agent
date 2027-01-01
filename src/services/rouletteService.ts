@@ -100,9 +100,26 @@ export class RouletteService {
 
     const transaction = this.db.transaction(() => {
       this.db.prepare('DELETE FROM spins WHERE id = ? AND session_id = ?').run(spinId, sessionId);
-      // Compact sequence numbers to preserve an unbroken chronological order.
-      this.db.prepare('UPDATE spins SET sequence = -sequence WHERE session_id = ? AND sequence > ?').run(sessionId, row.sequence);
-      this.db.prepare('UPDATE spins SET sequence = -sequence - 1 WHERE session_id = ? AND sequence < 0').run(sessionId);
+
+      // Shift later rows above the current maximum first. This keeps every
+      // intermediate value positive and avoids UNIQUE(sequence) collisions.
+      const maxRow = this.db.prepare(
+        'SELECT COALESCE(MAX(sequence), 0) AS max_sequence FROM spins WHERE session_id = ?',
+      ).get(sessionId) as { max_sequence: number };
+      const offset = maxRow.max_sequence + 1;
+
+      this.db.prepare(`
+        UPDATE spins
+        SET sequence = sequence + ?
+        WHERE session_id = ? AND sequence > ?
+      `).run(offset, sessionId, row.sequence);
+
+      // Restore consecutive sequence numbers after the deleted spin.
+      this.db.prepare(`
+        UPDATE spins
+        SET sequence = sequence - ? - 1
+        WHERE session_id = ? AND sequence > ?
+      `).run(offset, sessionId, offset);
     });
     transaction();
   }
