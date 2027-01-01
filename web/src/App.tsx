@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 
 type Session = { id: string; name: string; createdAt: string; spinCount?: number; latestNumber?: number | null };
 type Spin = { id: number; number: number; sequence: number; createdAt: string };
@@ -70,7 +71,7 @@ export default function App() {
   const zeroCount = frequencies[0] ?? 0;
   const recent = details?.spins.slice(-12).reverse() ?? [];
 
-  async function createSession(event: React.FormEvent) {
+  async function createSession(event: FormEvent) {
     event.preventDefault();
     setBusy(true); setError(''); setMessage('');
     try {
