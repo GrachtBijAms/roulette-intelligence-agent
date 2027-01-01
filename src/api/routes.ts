@@ -4,6 +4,7 @@ import { NotFoundError, RouletteService, ValidationError } from '../services/rou
 import { runRangeBacktest } from '../services/backtestService.js';
 import { parseSpinImport } from '../services/spinImporter.js';
 import { analyseWheelSectors } from '../services/sectorAnalysis.js';
+import { analyseNeighbourPerformance } from '../services/neighbourPerformance.js';
 
 const createSessionSchema = z.object({ name: z.string().trim().min(1).max(100) });
 const addSpinsSchema = z.object({
@@ -103,6 +104,13 @@ export function createApiRouter(service: RouletteService): Router {
       if (error instanceof Error && !(error instanceof ValidationError) && !(error instanceof NotFoundError)) next(new ValidationError(error.message));
       else next(error);
     }
+  });
+
+  router.get('/sessions/:sessionId/neighbour-performance', (req, res, next) => {
+    try {
+      const session = service.getSession(req.params.sessionId);
+      res.json({ analysis: analyseNeighbourPerformance(session.spins.map((spin) => spin.number)) });
+    } catch (error) { next(error); }
   });
 
   router.get('/sessions/:sessionId/stats', (req, res, next) => {
