@@ -101,6 +101,7 @@ export default function App() {
 
   async function importFile(file?: File) {
     if (!file || !activeId) return;
+    if (file.size > 4 * 1024 * 1024) { setError('CSV/JSON file is larger than 4 MB. Split it into smaller files.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
       const data = await file.text();
@@ -110,7 +111,7 @@ export default function App() {
       });
       await refreshDetails();
       await refreshSessions(activeId);
-      setMessage(`Imported ${result.imported} spin results.`);
+      setMessage(`Successfully imported ${result.imported.toLocaleString()} spin results.`);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Import failed.'); }
     finally { setBusy(false); }
   }
@@ -175,7 +176,7 @@ export default function App() {
             </div>
             <div className="entry-row">
               <form className="spin-form" onSubmit={addSpin}><label htmlFor="spin-number">Add a spin</label><input id="spin-number" type="number" min="0" max="36" step="1" value={spinValue} onChange={(e) => setSpinValue(e.target.value)} placeholder="0–36" disabled={!activeId} /><button className="primary" disabled={!activeId || busy}>Add result</button></form>
-              <div className="import-control"><label className="secondary file-label">⇧ Import CSV / JSON<input type="file" accept=".csv,.json,text/csv,application/json" disabled={!activeId || busy} onChange={(e) => { void importFile(e.target.files?.[0]); e.currentTarget.value = ''; }} /></label><button className="secondary" onClick={() => void undoLast()} disabled={!details?.spinCount || busy}>Undo latest</button></div>
+              <div className="import-control"><label className="secondary file-label">⇧ Import CSV / JSON (up to 100k)<input type="file" accept=".csv,.json,text/csv,application/json" disabled={!activeId || busy} onChange={(e) => { void importFile(e.target.files?.[0]); e.currentTarget.value = ''; }} /></label><button className="secondary" onClick={() => void undoLast()} disabled={!details?.spinCount || busy}>Undo latest</button></div>
             </div>
           </section>
 
