@@ -33,6 +33,7 @@ export default function App() {
   const [activeId, setActiveId] = useState('');
   const [details, setDetails] = useState<SessionDetails | null>(null);
   const [sectorAnalysis, setSectorAnalysis] = useState<SectorAnalysis | null>(null);
+  const [neighbourRadius, setNeighbourRadius] = useState(2);
   const [sessionName, setSessionName] = useState('My roulette session');
   const [spinValue, setSpinValue] = useState('');
   const [rangeSize, setRangeSize] = useState(12);
@@ -54,7 +55,7 @@ export default function App() {
     if (!id) return;
     const result = await api<{ session: SessionDetails }>(`/sessions/${id}`);
     setDetails(result.session);
-    const sectorResult = await api<{ analysis: SectorAnalysis }>(`/sessions/${id}/sectors?radius=2`);
+    const sectorResult = await api<{ analysis: SectorAnalysis }>(`/sessions/${id}/sectors?radius=${neighbourRadius}`);
     setSectorAnalysis(sectorResult.analysis);
     setBacktest(null);
   }
@@ -65,7 +66,7 @@ export default function App() {
 
   useEffect(() => {
     if (activeId) refreshDetails(activeId).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load session.'));
-  }, [activeId]);
+  }, [activeId, neighbourRadius]);
 
   const frequencies = useMemo(() => {
     const counts = Array<number>(37).fill(0);
@@ -201,9 +202,10 @@ export default function App() {
           <section className="panel">
             <div className="panel-heading"><div><p className="eyebrow">EUROPEAN WHEEL · FRENCH SECTORS</p><h2>Wheel Sector Intelligence</h2></div><span className="analysis-tag">DESCRIPTIVE</span></div>
             <p className="section-copy">Sector membership follows the standard European wheel layout. Petite Série is shown as an alternate name for Tiers du Cylindre, not as an extra sector.</p>
+            <div className="neighbour-controls"><label>Neighbours on each side<select value={neighbourRadius} onChange={(e) => setNeighbourRadius(Number(e.target.value))}>{Array.from({ length: 19 }, (_, radius) => <option key={radius} value={radius}>{radius} {radius === 1 ? 'neighbour' : 'neighbours'} · {radius * 2 + 1} pockets total</option>)}</select></label><span>Adjusts the physical wheel window around the latest result.</span></div>
             <div className="neighbour-box">
               <div><span className="mini-label">LATEST NUMBER</span><strong>{sectorAnalysis?.latestNumber ?? '—'}</strong></div>
-              <div className="neighbour-detail"><span className="mini-label">PHYSICAL WHEEL · 2 NEIGHBOURS EACH SIDE</span><div className="neighbour-balls">{sectorAnalysis?.physicalNeighbours.length ? sectorAnalysis.physicalNeighbours.map((number, index) => <span className={number === 0 ? 'result-ball zero' : 'result-ball'} key={index}>{number}</span>) : <span className="empty">Add results to calculate wheel neighbours.</span>}</div></div>
+              <div className="neighbour-detail"><span className="mini-label">PHYSICAL WHEEL · {neighbourRadius} NEIGHBOURS EACH SIDE</span><div className="neighbour-balls">{sectorAnalysis?.physicalNeighbours.length ? sectorAnalysis.physicalNeighbours.map((number, index) => <span className={number === 0 ? 'result-ball zero' : 'result-ball'} key={index}>{number}</span>) : <span className="empty">Add results to calculate wheel neighbours.</span>}</div></div>
             </div>
             <div className="sector-grid">
               {sectorAnalysis?.sectors.map((sector) => <article className="sector-card" key={sector.id}>
@@ -215,7 +217,7 @@ export default function App() {
                 <small className={sector.differenceFromBaseline >= 0 ? 'sector-difference positive' : 'sector-difference'}>{sector.differenceFromBaseline >= 0 ? '+' : ''}{(sector.differenceFromBaseline * 100).toFixed(2)} pp vs baseline</small>
               </article>)}
             </div>
-            <p className="chart-caption">Observed rates describe this session only. The baseline is the sector's pocket count divided by 37; recent history does not change the next-spin probability.</p>
+            <p className="chart-caption">The highlighted wheel window is an exploratory neighbour set, not a prediction. Observed rates describe this session only; recent history does not change the next-spin probability.</p>
           </section>
 
           <section className="panel backtest-panel">
