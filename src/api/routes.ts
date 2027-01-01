@@ -94,7 +94,18 @@ export function createApiRouter(service: RouletteService): Router {
     }
   });
 
-  router.get('/sessions/:sessionId/sectors', (req, res, next) => {\n    try {\n      const session = service.getSession(req.params.sessionId);\n      const radius = req.query.radius === undefined ? 2 : Number(req.query.radius);\n      res.json({ analysis: analyseWheelSectors(session.spins.map((spin) => spin.number), radius) });\n    } catch (error) {\n      if (error instanceof Error && !(error instanceof ValidationError) && !(error instanceof NotFoundError)) next(new ValidationError(error.message));\n      else next(error);\n    }\n  });\n\n  router.get('/sessions/:sessionId/stats', (req, res, next) => {
+  router.get('/sessions/:sessionId/sectors', (req, res, next) => {
+    try {
+      const session = service.getSession(req.params.sessionId);
+      const radius = req.query.radius === undefined ? 2 : Number(req.query.radius);
+      res.json({ analysis: analyseWheelSectors(session.spins.map((spin) => spin.number), radius) });
+    } catch (error) {
+      if (error instanceof Error && !(error instanceof ValidationError) && !(error instanceof NotFoundError)) next(new ValidationError(error.message));
+      else next(error);
+    }
+  });
+
+  router.get('/sessions/:sessionId/stats', (req, res, next) => {
     try { res.json({ stats: service.getSessionStats(req.params.sessionId) }); }
     catch (error) { next(error); }
   });
