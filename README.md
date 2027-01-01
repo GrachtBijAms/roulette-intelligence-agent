@@ -71,7 +71,7 @@ All endpoints are prefixed with `/api`.
 
 ### Import historical results
 
-Import accepts up to 5,000 results per request. CSV can be a single column or comma-separated sequence. A CSV header named `number`, `result`, or `spin` is supported. JSON can be an array of numbers/objects with a `number` field, or an object containing a `spins` or `results` array. Every value must be an integer from 0 through 36.
+Import accepts up to 100,000 results per request. The dashboard accepts files up to 4 MB, and the API writes validated results in batches of 500 to avoid a large response payload. CSV can be a single column or comma-separated sequence. A CSV header named `number`, `result`, or `spin` is supported. JSON can be an array of numbers/objects with a `number` field, or an object containing a `spins` or `results` array. Every value must be an integer from 0 through 36.
 
 CSV example:
 
