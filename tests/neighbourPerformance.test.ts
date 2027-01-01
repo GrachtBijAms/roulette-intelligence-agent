@@ -23,7 +23,7 @@ describe('walk-forward wheel neighbour performance', () => {
   it('handles insufficient history and rejects invalid outcomes', () => {
     const result = analyseNeighbourPerformance([7]);
     expect(result.windows[0]?.evaluatedSpins).toBe(0);
-    expect(result.windows[0]?.bestObservedRadius).toBeNull();
+    expect(result.windows[0]?.bestRadiusVsBaseline).toBeNull();
     expect(() => analyseNeighbourPerformance([37])).toThrow(/0 to 36/);
   });
 });
