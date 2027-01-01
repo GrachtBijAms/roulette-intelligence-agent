@@ -1,0 +1,215 @@
+import { useEffect, useMemo, useState } from 'react';
+
+type Session = { id: string; name: string; createdAt: string; spinCount?: number; latestNumber?: number | null };
+type Spin = { id: number; number: number; sequence: number; createdAt: string };
+type SessionDetails = Session & { spinCount: number; spins: Spin[] };
+type Backtest = {
+  totalHistoricalSpins: number; evaluatedSpins: number; rangeSize: number;
+  hits: number; misses: number; hitRate: number; theoreticalHitRate: number;
+  expectedHitsAtRandom: number; liftVsRandom: number; longestMissStreak: number;
+  rollingWindow: number; rollingHitRates: number[];
+  selectedRangeCounts: Array<{ start: number; end: number; selections: number }>;
+  interpretation: string;
+};
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({})) as { error?: string; details?: Array<{ message: string }> };
+    throw new Error(body.error ?? body.details?.map((item) => item.message).join(', ') ?? `Request failed (${response.status})`);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+
+export default function App() {
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [activeId, setActiveId] = useState('');
+  const [details, setDetails] = useState<SessionDetails | null>(null);
+  const [sessionName, setSessionName] = useState('My roulette session');
+  const [spinValue, setSpinValue] = useState('');
+  const [rangeSize, setRangeSize] = useState(12);
+  const [minHistory, setMinHistory] = useState(37);
+  const [backtest, setBacktest] = useState<Backtest | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  async function refreshSessions(preferredId?: string) {
+    const result = await api<{ sessions: Session[] }>('/sessions');
+    setSessions(result.sessions);
+    const nextId = preferredId ?? activeId ?? result.sessions[0]?.id ?? '';
+    if (nextId) setActiveId(nextId);
+    else setDetails(null);
+  }
+
+  async function refreshDetails(id = activeId) {
+    if (!id) return;
+    const result = await api<{ session: SessionDetails }>(`/sessions/${id}`);
+    setDetails(result.session);
+    setBacktest(null);
+  }
+
+  useEffect(() => {
+    refreshSessions().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load sessions.'));
+  }, []);
+
+  useEffect(() => {
+    if (activeId) refreshDetails(activeId).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load session.'));
+  }, [activeId]);
+
+  const frequencies = useMemo(() => {
+    const counts = Array<number>(37).fill(0);
+    details?.spins.forEach((spin) => { counts[spin.number] = (counts[spin.number] ?? 0) + 1; });
+    return counts;
+  }, [details]);
+  const maxFrequency = Math.max(1, ...frequencies);
+  const zeroCount = frequencies[0] ?? 0;
+  const recent = details?.spins.slice(-12).reverse() ?? [];
+
+  async function createSession(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const result = await api<{ session: Session }>('/sessions', { method: 'POST', body: JSON.stringify({ name: sessionName }) });
+      await refreshSessions(result.session.id);
+      setMessage('Session created.');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not create session.'); }
+    finally { setBusy(false); }
+  }
+
+  async function addSpin(event: React.FormEvent) {
+    event.preventDefault();
+    const number = Number(spinValue);
+    if (!Number.isInteger(number) || spinValue.trim() === '' || number < 0 || number > 36) {
+      setError('Enter a whole number from 0 to 36.'); return;
+    }
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await api(`/sessions/${activeId}/spins`, { method: 'POST', body: JSON.stringify({ number }) });
+      setSpinValue('');
+      await refreshDetails();
+      await refreshSessions(activeId);
+      setMessage(`Spin ${number} added.`);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not add spin.'); }
+    finally { setBusy(false); }
+  }
+
+  async function importFile(file?: File) {
+    if (!file || !activeId) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const data = await file.text();
+      const format = file.name.toLowerCase().endsWith('.json') ? 'json' : 'csv';
+      const result = await api<{ imported: number }>(`/sessions/${activeId}/import`, {
+        method: 'POST', body: JSON.stringify({ format, data }),
+      });
+      await refreshDetails();
+      await refreshSessions(activeId);
+      setMessage(`Imported ${result.imported} spin results.`);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Import failed.'); }
+    finally { setBusy(false); }
+  }
+
+  async function runBacktest() {
+    if (!activeId) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const result = await api<{ backtest: Backtest }>(`/sessions/${activeId}/backtest`, {
+        method: 'POST', body: JSON.stringify({ rangeSize, minHistorySpins: minHistory, rollingWindow: 50 }),
+      });
+      setBacktest(result.backtest);
+      setMessage('Backtest completed using historical spins only.');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Backtest failed.'); }
+    finally { setBusy(false); }
+  }
+
+  async function undoLast() {
+    if (!activeId) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await api(`/sessions/${activeId}/undo`, { method: 'POST' });
+      await refreshDetails();
+      await refreshSessions(activeId);
+      setMessage('Latest spin removed.');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Undo failed.'); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <main className="shell">
+      <header className="topbar">
+        <a className="brand" href="#"><span className="brand-mark">R</span><span>Roulette <b>Intelligence</b><small>EUROPEAN ROULETTE LAB</small></span></a>
+        <span className="live-tag"><i /> LOCAL DATA · 0–36</span>
+      </header>
+
+      <section className="intro">
+        <div><p className="eyebrow">OBSERVE · IMPORT · TEST</p><h1>Understand the history.<br /><em>Measure the pattern.</em></h1><p className="intro-copy">A private workspace for recording roulette outcomes and testing numerical-range ideas against historical data.</p></div>
+        <div className="wheel-art" aria-hidden="true"><div className="wheel-inner">0<br /><span>18 · 7 · 29</span></div></div>
+      </section>
+
+      {(error || message) && <div className={error ? 'notice error' : 'notice success'}>{error || message}<button onClick={() => { setError(''); setMessage(''); }}>×</button></div>}
+
+      <section className="workspace">
+        <aside className="panel session-panel">
+          <div className="panel-heading"><div><p className="eyebrow">WORKSPACE</p><h2>Sessions</h2></div><span className="count-pill">{sessions.length}</span></div>
+          <form onSubmit={createSession} className="create-form"><input value={sessionName} onChange={(e) => setSessionName(e.target.value)} aria-label="New session name" maxLength={100} /><button className="primary small" disabled={busy}>＋ Create</button></form>
+          <div className="session-list">
+            {sessions.map((session) => <button key={session.id} className={session.id === activeId ? 'session-item selected' : 'session-item'} onClick={() => setActiveId(session.id)}><span className="session-dot" /><span className="session-meta"><b>{session.name}</b><small>{session.spinCount ?? 0} spins</small></span><span className="chevron">›</span></button>)}
+            {!sessions.length && <p className="empty">Create a session to start recording.</p>}
+          </div>
+          <div className="panel-foot"><span className="status-dot" /> Stored locally in SQLite</div>
+        </aside>
+
+        <div className="main-column">
+          <section className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">SESSION OVERVIEW</p><h2>{details?.name ?? 'Select a session'}</h2></div><span className="muted">{details?.createdAt ? new Date(details.createdAt).toLocaleDateString() : '—'}</span></div>
+            <div className="metric-grid">
+              <Metric label="Recorded spins" value={String(details?.spinCount ?? 0)} hint="All imported + manual results" />
+              <Metric label="Zero appearances" value={String(zeroCount)} hint={details?.spinCount ? `${((zeroCount / details.spinCount) * 100).toFixed(1)}% of recorded spins` : '0 pocket included'} />
+              <Metric label="Latest result" value={details?.spins.at(-1)?.number.toString() ?? '—'} hint="Most recently recorded" />
+            </div>
+            <div className="entry-row">
+              <form className="spin-form" onSubmit={addSpin}><label htmlFor="spin-number">Add a spin</label><input id="spin-number" type="number" min="0" max="36" step="1" value={spinValue} onChange={(e) => setSpinValue(e.target.value)} placeholder="0–36" disabled={!activeId} /><button className="primary" disabled={!activeId || busy}>Add result</button></form>
+              <div className="import-control"><label className="secondary file-label">⇧ Import CSV / JSON<input type="file" accept=".csv,.json,text/csv,application/json" disabled={!activeId || busy} onChange={(e) => { void importFile(e.target.files?.[0]); e.currentTarget.value = ''; }} /></label><button className="secondary" onClick={() => void undoLast()} disabled={!details?.spinCount || busy}>Undo latest</button></div>
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">DISTRIBUTION</p><h2>Number frequency</h2></div><span className="muted">0–36 · recorded results</span></div>
+            <div className="frequency-chart">
+              {frequencies.map((count, number) => <div className="bar-column" key={number} title={`Number ${number}: ${count} occurrences`}><span className="bar-value">{count || ''}</span><div className={number === 0 ? 'bar zero-bar' : 'bar'} style={{ height: `${Math.max(count ? 5 : 1, (count / maxFrequency) * 100)}%` }} /><span className={number === 0 ? 'bar-label zero-label' : 'bar-label'}>{number}</span></div>)}
+            </div>
+            <p className="chart-caption">Observed frequency is descriptive. On a fair European wheel, every pocket has a 1/37 chance on each spin.</p>
+          </section>
+
+          <section className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">HISTORY</p><h2>Recent results</h2></div><span className="muted">Newest first</span></div>
+            <div className="result-strip">{recent.length ? recent.map((spin) => <span className={spin.number === 0 ? 'result-ball zero' : 'result-ball'} key={spin.id}>{spin.number}</span>) : <p className="empty">No results yet. Add a spin or import a history file.</p>}</div>
+          </section>
+
+          <section className="panel backtest-panel">
+            <div className="panel-heading"><div><p className="eyebrow">WALK-FORWARD ANALYSIS</p><h2>Range backtest</h2></div><span className="analysis-tag">NO LOOK-AHEAD</span></div>
+            <p className="section-copy">At each step, the engine selects the most frequent contiguous numerical range using earlier spins only, then evaluates the next result.</p>
+            <div className="backtest-controls"><label>Range size<select value={rangeSize} onChange={(e) => setRangeSize(Number(e.target.value))}>{Array.from({ length: 37 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} pockets</option>)}</select></label><label>Warm-up spins<input type="number" min="1" max={Math.max(1, (details?.spinCount ?? 2) - 1)} value={minHistory} onChange={(e) => setMinHistory(Number(e.target.value))} /></label><button className="primary" onClick={() => void runBacktest()} disabled={!activeId || busy || (details?.spinCount ?? 0) <= minHistory}>Run backtest</button></div>
+            {(details?.spinCount ?? 0) <= minHistory && <p className="hint">Record at least {minHistory + 1} spins to run this backtest.</p>}
+            {backtest && <div className="backtest-results">
+              <div className="metric-grid result-metrics"><Metric label="Observed hit rate" value={`${(backtest.hitRate * 100).toFixed(1)}%`} hint={`${backtest.hits} hits · ${backtest.misses} misses`} /><Metric label="Theoretical baseline" value={`${(backtest.theoreticalHitRate * 100).toFixed(1)}%`} hint={`${backtest.rangeSize} / 37 pockets`} /><Metric label="Expected hits" value={backtest.expectedHitsAtRandom.toFixed(1)} hint={`${backtest.evaluatedSpins} evaluated spins`} /><Metric label="Longest miss streak" value={String(backtest.longestMissStreak)} hint="In the evaluated sequence" /></div>
+              <div className="comparison"><span>Difference from baseline</span><b>{backtest.liftVsRandom >= 0 ? '+' : ''}{(backtest.liftVsRandom * 100).toFixed(1)} percentage points</b></div>
+              <div className="range-list"><h3>Ranges selected during the test</h3>{backtest.selectedRangeCounts.map((range) => <div className="range-row" key={range.start}><span>{range.start}–{range.end}</span><div className="range-track"><i style={{ width: `${(range.selections / Math.max(1, backtest.evaluatedSpins)) * 100}%` }} /></div><b>{range.selections}</b></div>)}</div>
+              <p className="disclaimer">{backtest.interpretation}</p>
+            </div>}
+          </section>
+        </div>
+      </section>
+      <footer>ROULETTE INTELLIGENCE AGENT <span>Independent spins · descriptive analysis · no betting advice</span></footer>
+    </main>
+  );
+}
+
+function Metric({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return <div className="metric"><span>{label}</span><strong>{value}</strong><small>{hint}</small></div>;
+}
