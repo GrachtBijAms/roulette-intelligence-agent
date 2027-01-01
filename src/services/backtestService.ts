@@ -58,7 +58,10 @@ export function runRangeBacktest(numbers: number[], options: BacktestOptions): B
 
   for (let targetIndex = minHistorySpins; targetIndex < numbers.length; targetIndex += 1) {
     const historyCounts = Array<number>(37).fill(0);
-    for (let i = 0; i < targetIndex; i += 1) historyCounts[numbers[i]!] += 1;
+    for (let i = 0; i < targetIndex; i += 1) {
+      const number = numbers[i]!;
+      historyCounts[number] = (historyCounts[number] ?? 0) + 1;
+    }
 
     let bestStart = 0;
     let bestCount = -1;
