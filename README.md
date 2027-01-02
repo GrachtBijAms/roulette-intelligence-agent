@@ -142,7 +142,7 @@ The dashboard includes an exploratory fixed timing profile: the previous winning
 The dashboard highlights the seven most frequent pockets in the latest 120 recorded outcomes on the circular European wheel. The 35 s, 37.5 s, and 40 s settlement scenarios share the same frequency-ranked shortlist because the project does not have wheel or ball angular-speed measurements; timing alone cannot calculate a landing pocket. Treat this as a descriptive visualisation, not a physical prediction or betting signal.
 
 
-The walk-forward analysis also reports the four fixed French wheel series (Neighbours of Zero, Thirds of the Wheel / Tiers du Cylindre / Petite Série / 5/8 Series, Orphans, and Zero Game) over the last 120, last 500, and all-history windows. Each next spin is checked against each predefined group; Zero Game overlaps Neighbours of Zero, so the four hit rates are not additive.
+The walk-forward analysis also reports the four fixed wheel sectors (Neighbours of Zero, Thirds of the Wheel / Tiers du Cylindre / Petite Série / 5/8 Series, Orphans, and Zero Game) over the last 120, last 500, and all-history windows. Each next spin is checked against each predefined group; Zero Game overlaps Neighbours of Zero, so the four hit rates are not additive.
 
 
 ### Conditional number transitions
