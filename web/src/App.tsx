@@ -212,6 +212,7 @@ export default function App() {
             <div className="neighbour-box">
               <div><span className="mini-label">LATEST NUMBER</span><strong>{sectorAnalysis?.latestNumber ?? '—'}</strong></div>
               <div className="neighbour-detail"><span className="mini-label">PHYSICAL WHEEL · {neighbourRadius} NEIGHBOURS EACH SIDE</span><div className="neighbour-balls">{sectorAnalysis?.physicalNeighbours.length ? sectorAnalysis.physicalNeighbours.map((number, index) => <span className={number === 0 ? 'result-ball zero' : 'result-ball'} key={index}>{number}</span>) : <span className="empty">Add results to calculate wheel neighbours.</span>}</div></div>
+              <WheelDiagram latestNumber={sectorAnalysis?.latestNumber ?? null} radius={neighbourRadius} />
             </div>
             <div className="sector-grid">
               {sectorAnalysis?.sectors.map((sector) => <article className="sector-card" key={sector.id}>
@@ -263,6 +264,43 @@ export default function App() {
       <footer>ROULETTE INTELLIGENCE AGENT <span>Independent spins · descriptive analysis · no betting advice</span></footer>
     </main>
   );
+}
+
+const EUROPEAN_WHEEL_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26] as const;
+const RED_POCKETS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+
+function WheelDiagram({ latestNumber, radius }: { latestNumber: number | null; radius: number }) {
+  const active = new Set<number>();
+  if (latestNumber !== null) {
+    const center = EUROPEAN_WHEEL_ORDER.indexOf(latestNumber as typeof EUROPEAN_WHEEL_ORDER[number]);
+    for (let offset = -radius; offset <= radius; offset += 1) {
+      active.add(EUROPEAN_WHEEL_ORDER[(center + offset + 37) % 37]!);
+    }
+  }
+  return <div className="wheel-diagram-wrap">
+    <span className="mini-label">CIRCULAR WHEEL VIEW</span>
+    <svg className="wheel-diagram" viewBox="0 0 320 320" role="img" aria-label={latestNumber === null ? "European roulette wheel layout" : `European roulette wheel with radius ${radius} highlighted around ${latestNumber}`}>
+      <circle cx="160" cy="160" r="151" fill="#0b1522" stroke="#718397" strokeWidth="2" />
+      <circle cx="160" cy="160" r="112" fill="#142331" stroke="#63788a" strokeWidth="2" />
+      {EUROPEAN_WHEEL_ORDER.map((number, index) => {
+        const angle = (index / 37) * Math.PI * 2 - Math.PI / 2;
+        const x = 160 + Math.cos(angle) * 130;
+        const y = 160 + Math.sin(angle) * 130;
+        const isActive = active.has(number);
+        const fill = number === 0 ? "#26845a" : RED_POCKETS.has(number) ? "#a83b49" : "#18222e";
+        return <g key={number}>
+          {isActive && <circle cx={x} cy={y} r="16" fill="none" stroke="#f2cf7d" strokeWidth="2.5" />}
+          <circle cx={x} cy={y} r="12" fill={fill} stroke={isActive ? "#f5d47f" : "#718397"} strokeWidth={isActive ? 2 : 0.8} />
+          <text x={x} y={y + 3.2} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">{number}</text>
+        </g>;
+      })}
+      <circle cx="160" cy="160" r="91" fill="#10202c" stroke="#3b5d62" strokeWidth="1.5" />
+      <text x="160" y="151" textAnchor="middle" fontSize="11" fill="#8ca4b5" letterSpacing="1">LATEST</text>
+      <text x="160" y="181" textAnchor="middle" fontSize="30" fontWeight="700" fill="#f1d18a">{latestNumber ?? "—"}</text>
+      <text x="160" y="199" textAnchor="middle" fontSize="9" fill="#91a5b8">{latestNumber === null ? "No spin yet" : `±${radius} wheel pockets`}</text>
+    </svg>
+    <span className="wheel-legend"><i /> Highlighted physical wheel window</span>
+  </div>;
 }
 
 function Metric({ label, value, hint }: { label: string; value: string; hint: string }) {
