@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { browserApi as api, clearPersistentData, getStorageMode, setStorageMode } from './browserApi';
+import { analyseNextSpinCandidates } from '../../src/services/nextSpinCandidates';
 
 type Session = { id: string; name: string; createdAt: string; spinCount?: number; latestNumber?: number | null };
 type Spin = { id: number; number: number; sequence: number; createdAt: string };
@@ -89,6 +90,7 @@ export default function App() {
   const maxFrequency = Math.max(1, ...frequencies);
   const zeroCount = frequencies[0] ?? 0;
   const recent = details?.spins.slice(-12).reverse() ?? [];
+  const nextSpinIntelligence = useMemo(() => analyseNextSpinCandidates(details?.spins.map((spin) => spin.number) ?? []), [details]);
   const landingCandidates = useMemo(() => {
     const history = details?.spins.slice(-120) ?? [];
     const counts = Array<number>(37).fill(0);
@@ -287,6 +289,26 @@ export default function App() {
               {frequencies.map((count, number) => <div className="bar-column" key={number} title={`Number ${number}: ${count} occurrences`}><span className="bar-value">{count || ''}</span><div className={number === 0 ? 'bar zero-bar' : 'bar'} style={{ height: `${Math.max(count ? 5 : 1, (count / maxFrequency) * 100)}%` }} /><span className={number === 0 ? 'bar-label zero-label' : 'bar-label'}>{number}</span></div>)}
             </div>
             <p className="chart-caption">Observed frequency is descriptive. On a fair European wheel, every pocket has a 1/37 chance on each spin.</p>
+          </section>
+
+          <section className="panel next-spin-panel">
+            <div className="panel-heading"><div><p className="eyebrow">COMBINED HISTORICAL SIGNALS</p><h2>Next Spin Intelligence</h2></div><span className="analysis-tag">EXPLORATORY</span></div>
+            <p className="section-copy">A transparent shortlist combining recent frequency (40%), historical followers of the latest result (40%), and physical wheel proximity (20%). Scores are relative ranking points, not probabilities.</p>
+            <div className="next-spin-context">
+              <div><span>Latest recorded pocket</span><b>{nextSpinIntelligence.latestNumber ?? '—'}</b></div>
+              <div><span>Historical transitions after it</span><b>{nextSpinIntelligence.transitionCount.toLocaleString()}</b></div>
+              <div><span>Recent frequency window</span><b>{nextSpinIntelligence.recentWindowSpins} spins</b></div>
+            </div>
+            <div className="candidate-list">
+              {nextSpinIntelligence.candidates.map((candidate, index) => <div className="candidate-row" key={candidate.number}>
+                <b className="candidate-rank">#{index + 1}</b>
+                <span className={pocketBallClass(candidate.number)}>{candidate.number}</span>
+                <div className="candidate-details"><strong>{candidate.score.toFixed(1)} ranking points</strong><small>Recent: {candidate.recentCount} · After {nextSpinIntelligence.latestNumber ?? '—'}: {candidate.transitionCount} · Wheel distance: {candidate.wheelDistance} pockets · {candidate.sectorName}</small>
+                  <div className="candidate-score-track"><i style={{ width: `${candidate.score}%` }} /></div>
+                </div>
+              </div>)}
+            </div>
+            <p className="disclaimer">This score is not a probability estimate and does not establish an advantage. The component weights are exploratory and should be judged only with separate walk-forward validation. On a fair European wheel, every pocket remains 1/37 on the next spin.</p>
           </section>
 
           <section className="panel probability-panel">
