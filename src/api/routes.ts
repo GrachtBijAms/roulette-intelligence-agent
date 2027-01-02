@@ -5,6 +5,7 @@ import { runRangeBacktest } from '../services/backtestService.js';
 import { parseSpinImport } from '../services/spinImporter.js';
 import { analyseWheelSectors } from '../services/sectorAnalysis.js';
 import { analyseNeighbourPerformance, analyseSectorWalkForward } from '../services/neighbourPerformance.js';
+import { analyseNumberTransitions } from '../services/transitionAnalysis.js';
 
 const createSessionSchema = z.object({ name: z.string().trim().min(1).max(100) });
 const addSpinsSchema = z.object({
@@ -112,6 +113,18 @@ export function createApiRouter(service: RouletteService): Router {
       const numbers = session.spins.map((spin) => spin.number);
       res.json({ analysis: analyseNeighbourPerformance(numbers), sectorWindows: analyseSectorWalkForward(numbers) });
     } catch (error) { next(error); }
+  });
+
+  router.get('/sessions/:sessionId/transitions/:number', (req, res, next) => {
+    try {
+      const session = service.getSession(req.params.sessionId);
+      const number = Number(req.params.number);
+      const rangeSize = req.query.rangeSize === undefined ? 5 : Number(req.query.rangeSize);
+      res.json({ analysis: analyseNumberTransitions(session.spins.map((spin) => spin.number), number, rangeSize) });
+    } catch (error) {
+      if (error instanceof Error && !(error instanceof ValidationError) && !(error instanceof NotFoundError)) next(new ValidationError(error.message));
+      else next(error);
+    }
   });
 
   router.get('/sessions/:sessionId/stats', (req, res, next) => {
