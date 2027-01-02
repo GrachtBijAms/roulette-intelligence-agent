@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { browserApi as api, clearPersistentData, getStorageMode, setStorageMode } from './browserApi';
 
 type Session = { id: string; name: string; createdAt: string; spinCount?: number; latestNumber?: number | null };
 type Spin = { id: number; number: number; sequence: number; createdAt: string };
@@ -26,19 +27,6 @@ type Backtest = {
   interpretation: string;
 };
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({})) as { error?: string; details?: Array<{ message: string }> };
-    throw new Error(body.error ?? body.details?.map((item) => item.message).join(', ') ?? `Request failed (${response.status})`);
-  }
-  if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
-}
-
 export default function App() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeId, setActiveId] = useState('');
@@ -55,6 +43,7 @@ export default function App() {
   const [transitionRangeSize, setTransitionRangeSize] = useState(5);
   const [transitionAnalysis, setTransitionAnalysis] = useState<TransitionAnalysis | null>(null);
 
+  const [storageMode, setStorageModeState] = useState<'persistent' | 'temporary'>(getStorageMode());
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -104,6 +93,38 @@ export default function App() {
       .slice(0, 7);
   }, [details]);
 
+
+  async function changeStorageMode(mode: 'persistent' | 'temporary') {
+    if (mode === storageMode) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await setStorageMode(mode);
+      setStorageModeState(mode);
+      setActiveId('');
+      setDetails(null);
+      setSectorAnalysis(null);
+      setNeighbourPerformance(null);
+      setBacktest(null);
+      setTransitionAnalysis(null);
+      await refreshSessions('');
+      setMessage(mode === 'persistent' ? 'Persistent browser storage enabled.' : 'Temporary mode enabled. Data will be discarded when this page is closed or refreshed.');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not change storage mode.'); }
+    finally { setBusy(false); }
+  }
+
+  async function clearSavedData() {
+    if (!window.confirm('Delete all persistent roulette sessions and spin history from this browser? This cannot be undone.')) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await clearPersistentData();
+      if (storageMode === 'persistent') {
+        setActiveId(''); setDetails(null); setSectorAnalysis(null); setNeighbourPerformance(null);
+        await refreshSessions('');
+      }
+      setMessage('Persistent browser data cleared.');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not clear saved data.'); }
+    finally { setBusy(false); }
+  }
 
   async function createSession(event: FormEvent) {
     event.preventDefault();
@@ -194,7 +215,7 @@ export default function App() {
     <main className="shell">
       <header className="topbar">
         <a className="brand" href="#"><span className="brand-mark">R</span><span>Roulette <b>Intelligence</b><small>EUROPEAN ROULETTE LAB</small></span></a>
-        <span className="live-tag"><i /> LOCAL DATA · 0–36</span>
+        <span className="live-tag"><i /> BROWSER DATA · 0–36</span>
       </header>
 
       <section className="intro">
@@ -204,6 +225,18 @@ export default function App() {
 
       {(error || message) && <div className={error ? 'notice error' : 'notice success'}>{error || message}<button onClick={() => { setError(''); setMessage(''); }}>×</button></div>}
 
+      <section className="panel storage-panel">
+        <div className="panel-heading"><div><p className="eyebrow">DATA LOCATION</p><h2>Browser storage</h2></div><span className="analysis-tag">{storageMode === 'persistent' ? 'SAVED' : 'TEMPORARY'}</span></div>
+        <div className="storage-controls">
+          <label>Storage mode<select value={storageMode} disabled={busy} onChange={(event) => void changeStorageMode(event.target.value as 'persistent' | 'temporary')}>
+            <option value="persistent">Persistent · IndexedDB</option>
+            <option value="temporary">Temporary · memory only</option>
+          </select></label>
+          <p>{storageMode === 'persistent' ? 'Sessions and spin history are saved in this browser and remain available after closing and reopening it.' : 'Sessions and spin history exist only while this page remains open. Refreshing or closing the page clears temporary data.'}</p>
+          <button className="secondary" onClick={() => void clearSavedData()} disabled={busy}>Clear saved browser data</button>
+        </div>
+      </section>
+
       <section className="workspace">
         <aside className="panel session-panel">
           <div className="panel-heading"><div><p className="eyebrow">WORKSPACE</p><h2>Sessions</h2></div><span className="count-pill">{sessions.length}</span></div>
@@ -212,7 +245,7 @@ export default function App() {
             {sessions.map((session) => <button key={session.id} className={session.id === activeId ? 'session-item selected' : 'session-item'} onClick={() => setActiveId(session.id)}><span className="session-dot" /><span className="session-meta"><b>{session.name}</b><small>{session.spinCount ?? 0} spins</small></span><span className="chevron">›</span></button>)}
             {!sessions.length && <p className="empty">Create a session to start recording.</p>}
           </div>
-          <div className="panel-foot"><span className="status-dot" /> Stored locally in SQLite</div>
+          <div className="panel-foot"><span className="status-dot" /> {storageMode === 'persistent' ? 'Saved in browser · IndexedDB' : 'Temporary memory session'}</div>
         </aside>
 
         <div className="main-column">
