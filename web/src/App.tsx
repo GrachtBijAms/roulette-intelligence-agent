@@ -492,6 +492,18 @@ export default function App() {
 
 const EUROPEAN_WHEEL_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26] as const;
 const RED_POCKETS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+const WHEEL_SECTOR_COLORS: Record<string, string> = {
+  'Neighbours of Zero': '#45b99b',
+  'Thirds of the Wheel': '#6e9de0',
+  Orphans: '#c18bd8',
+  'Zero Game': '#e0b45f',
+};
+const WHEEL_SECTOR_NUMBERS: Record<string, Set<number>> = {
+  'Neighbours of Zero': new Set([0, 2, 3, 4, 7, 12, 15, 18, 19, 21, 22, 25, 26, 28, 29, 32, 35]),
+  'Thirds of the Wheel': new Set([5, 8, 10, 11, 13, 16, 23, 24, 27, 30, 33, 36]),
+  Orphans: new Set([1, 6, 9, 14, 17, 20, 31, 34]),
+  'Zero Game': new Set([0, 3, 12, 15, 26, 32, 35]),
+};
 
 function WheelDiagram({ latestNumber, radius, candidateNumbers = [] }: { latestNumber: number | null; radius: number; candidateNumbers?: number[] }) {
   const active = new Set<number>();
@@ -514,7 +526,8 @@ function WheelDiagram({ latestNumber, radius, candidateNumbers = [] }: { latestN
         const isActive = active.has(number);
         const fill = number === 0 ? "#26845a" : RED_POCKETS.has(number) ? "#a83b49" : "#18222e";
         return <g key={number}>
-          {(isActive || candidates.has(number)) && <circle cx={x} cy={y} r="16" fill="none" stroke="#f2cf7d" strokeWidth={candidates.has(number) ? 3 : 2.5} />}
+          {Object.entries(WHEEL_SECTOR_NUMBERS).filter(([, pockets]) => pockets.has(number)).map(([sectorName], sectorIndex) => <circle key={sectorName} cx={x} cy={y} r={sectorIndex === 0 ? 17 : 19} fill="none" stroke={WHEEL_SECTOR_COLORS[sectorName]} strokeWidth="2" opacity=".9" />)}
+          {(isActive || candidates.has(number)) && <circle cx={x} cy={y} r="23" fill="none" stroke="#f2cf7d" strokeWidth={candidates.has(number) ? 3 : 2.5} strokeDasharray={candidates.has(number) ? "none" : "3 2"} />}
           <circle cx={x} cy={y} r="12" fill={fill} stroke={isActive ? "#f5d47f" : "#718397"} strokeWidth={isActive ? 2 : 0.8} />
           <text x={x} y={y + 3.2} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">{number}</text>
         </g>;
@@ -524,7 +537,10 @@ function WheelDiagram({ latestNumber, radius, candidateNumbers = [] }: { latestN
       <text x="160" y="181" textAnchor="middle" fontSize="30" fontWeight="700" fill="#f1d18a">{latestNumber ?? "—"}</text>
       <text x="160" y="199" textAnchor="middle" fontSize="9" fill="#91a5b8">{candidateNumbers.length ? `${candidateNumbers.length} ranked pockets` : latestNumber === null ? "No spin yet" : `±${radius} wheel pockets`}</text>
     </svg>
-    <span className="wheel-legend"><i /> {candidateNumbers.length ? "Recent-frequency candidates" : "Highlighted physical wheel window"}</span>
+    <div className="wheel-vision-legend">
+      <span><i className="candidate-key" /> {candidateNumbers.length ? "Recent-frequency candidate" : "Latest wheel window"}</span>
+      {Object.entries(WHEEL_SECTOR_COLORS).map(([name, color]) => <span key={name}><i style={{ background: color }} />{name}</span>)}
+    </div>
   </div>;
 }
 
