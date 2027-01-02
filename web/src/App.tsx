@@ -63,8 +63,8 @@ export default function App() {
     setDetails(result.session);
     const sectorResult = await api<{ analysis: SectorAnalysis }>(`/sessions/${id}/sectors?radius=${neighbourRadius}`);
     setSectorAnalysis(sectorResult.analysis);
-    const performanceResult = await api<{ analysis: NeighbourPerformance }>(`/sessions/${id}/neighbour-performance`);
-    setNeighbourPerformance(performanceResult.analysis);
+    const performanceResult = await api<{ analysis: Omit<NeighbourPerformance, 'sectorWindows'>; sectorWindows: SectorWalkForwardWindow[] }>(`/sessions/${id}/neighbour-performance`);
+    setNeighbourPerformance({ ...performanceResult.analysis, sectorWindows: performanceResult.sectorWindows });
     setBacktest(null);
   }
 
