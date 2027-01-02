@@ -150,7 +150,7 @@ The dashboard can analyse what immediately followed a selected pocket (for examp
 
 ## Browser storage and deployment
 
-The dashboard uses a browser-side data adapter. **Persistent** mode stores sessions and spins in IndexedDB and survives browser restarts on the same browser profile/device. **Temporary** mode stores data in memory and clears it when the page is refreshed or closed. The two modes are isolated; switching modes does not copy data between them. Use CSV/JSON import to load history into either mode. Browser data is not synchronised across devices, so export and retain your original source files as backups.
+The dashboard uses a browser-side data adapter. **Persistent** mode stores sessions and spins in IndexedDB and survives browser restarts on the same browser profile/device. **Temporary** mode stores data in memory and clears it when the page is refreshed or closed. The two modes are isolated; switching modes does not copy data between them. Use CSV/JSON import to load history into either mode. The Export session button downloads the active session as JSON. Browser data is not synchronised across devices. Existing SQLite history from earlier versions is not migrated automatically; export it before switching to the browser-only dashboard and import the results into a browser session.
 
 For Vercel, import this GitHub repository and configure:
 - Framework preset: Other
