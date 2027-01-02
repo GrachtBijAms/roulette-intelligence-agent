@@ -29,6 +29,10 @@ type Backtest = {
 
 const RED_NUMBERS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
+function pocketBallClass(number: number) {
+  return `result-ball ${number === 0 ? 'zero' : RED_NUMBERS.has(number) ? 'red' : 'black'}`;
+}
+
 export default function App() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeId, setActiveId] = useState('');
@@ -311,7 +315,7 @@ export default function App() {
             </div>
             <div className="hot-cold-grid">
               <article className="hot-cold-card"><div className="probability-card-heading"><h3>🔥 Hot numbers</h3><span>Top 5 · most frequent</span></div>
-                {details?.spinCount ? [...frequencies.keys()].sort((a, b) => (frequencies[b] ?? 0) - (frequencies[a] ?? 0) || a - b).slice(0, 5).map((number) => <div className="hot-cold-row" key={number}><span className={number === 0 ? 'result-ball zero' : 'result-ball'}>{number}</span><div><b>{frequencies[number]} appearances</b><small>{((frequencies[number] / details.spinCount) * 100).toFixed(2)}% observed · {(100 / 37).toFixed(2)}% theoretical</small></div></div>) : <p className="empty">Add spins to identify hot numbers.</p>}
+                {details?.spinCount ? [...frequencies.keys()].sort((a, b) => (frequencies[b] ?? 0) - (frequencies[a] ?? 0) || a - b).slice(0, 5).map((number) => <div className="hot-cold-row" key={number}><span className={pocketBallClass(number)}>{number}</span><div><b>{frequencies[number]} appearances</b><small>{((frequencies[number] / details.spinCount) * 100).toFixed(2)}% observed · {(100 / 37).toFixed(2)}% theoretical</small></div></div>) : <p className="empty">Add spins to identify hot numbers.</p>}
               </article>
               <article className="hot-cold-card"><div className="probability-card-heading"><h3>❄️ Cold numbers</h3><span>Bottom 5 · least frequent</span></div>
                 {details?.spinCount ? [...frequencies.keys()].sort((a, b) => (frequencies[a] ?? 0) - (frequencies[b] ?? 0) || a - b).slice(0, 5).map((number) => <div className="hot-cold-row" key={number}><span className={number === 0 ? 'result-ball zero' : 'result-ball'}>{number}</span><div><b>{frequencies[number]} appearances</b><small>{((frequencies[number] / details.spinCount) * 100).toFixed(2)}% observed · {(100 / 37).toFixed(2)}% theoretical</small></div></div>) : <p className="empty">Add spins to identify cold numbers.</p>}
@@ -322,7 +326,7 @@ export default function App() {
 
           <section className="panel">
             <div className="panel-heading"><div><p className="eyebrow">HISTORY</p><h2>Recent results</h2></div><span className="muted">Newest first</span></div>
-            <div className="result-strip">{recent.length ? recent.map((spin) => <span className={spin.number === 0 ? 'result-ball zero' : 'result-ball'} key={spin.id}>{spin.number}</span>) : <p className="empty">No results yet. Add a spin or import a history file.</p>}</div>
+            <div className="result-strip">{recent.length ? recent.map((spin) => <span className={pocketBallClass(spin.number)} key={spin.id}>{spin.number}</span>) : <p className="empty">No results yet. Add a spin or import a history file.</p>}</div>
           </section>
 
           <section className="panel">
@@ -393,7 +397,7 @@ export default function App() {
                 <div><span>Most frequent range</span><b>{transitionAnalysis.mostFrequentRange ? `${transitionAnalysis.mostFrequentRange.start}–${transitionAnalysis.mostFrequentRange.end}` : '—'}</b></div>
               </div>
               <h3 className="transition-subheading">Numbers that came immediately after {transitionAnalysis.triggerNumber}</h3>
-              {transitionAnalysis.nextNumberCounts.length ? <div className="transition-pocket-grid">{transitionAnalysis.nextNumberCounts.slice(0,12).map((item) => <div className="transition-pocket" key={item.number}><span className={item.number === 0 ? 'result-ball zero' : 'result-ball'}>{item.number}</span><b>{item.count} times</b><small>{(item.rate * 100).toFixed(2)}%</small></div>)}</div> : <p className="empty">No occurrence with a following spin was found.</p>}
+              {transitionAnalysis.nextNumberCounts.length ? <div className="transition-pocket-grid">{transitionAnalysis.nextNumberCounts.slice(0,12).map((item) => <div className="transition-pocket" key={item.number}><span className={pocketBallClass(item.number)}>{item.number}</span><b>{item.count} times</b><small>{(item.rate * 100).toFixed(2)}%</small></div>)}</div> : <p className="empty">No occurrence with a following spin was found.</p>}
               {transitionAnalysis.mostFrequentRange && <p className="comparison">Most frequent {transitionAnalysis.mostFrequentRange.pocketCount}-number range: <b>{transitionAnalysis.mostFrequentRange.start}–{transitionAnalysis.mostFrequentRange.end}</b> · {(transitionAnalysis.mostFrequentRange.rate * 100).toFixed(2)}% observed vs {(transitionAnalysis.mostFrequentRange.theoreticalRate * 100).toFixed(2)}% baseline</p>}
               <h3 className="transition-subheading">Four series among the following results</h3>
               <div className="performance-table-wrap"><table className="performance-table"><thead><tr><th>Series</th><th>Hits</th><th>Observed</th><th>Baseline</th><th>Difference</th></tr></thead><tbody>
