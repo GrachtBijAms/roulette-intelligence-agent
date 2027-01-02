@@ -6,6 +6,8 @@ export interface NeighbourRadiusResult {
   evaluatedSpins: number;
   hits: number;
   hitRate: number;
+  longestWinStreak: number;
+  longestMissStreak: number;
   theoreticalRate: number;
   differenceFromBaseline: number;
 }
@@ -46,6 +48,10 @@ export function analyseNeighbourPerformance(spins: number[]): WheelNeighbourPerf
     const evaluatedSpins = Math.max(0, sample.length - 1);
     const radii: NeighbourRadiusResult[] = Array.from({ length: 19 }, (_, radius) => {
       let hits = 0;
+      let currentWinStreak = 0;
+      let currentMissStreak = 0;
+      let longestWinStreak = 0;
+      let longestMissStreak = 0;
       for (let index = 0; index < sample.length - 1; index += 1) {
         const previous = sample[index]!;
         const next = sample[index + 1]!;
@@ -58,12 +64,21 @@ export function analyseNeighbourPerformance(spins: number[]): WheelNeighbourPerf
             break;
           }
         }
-        if (matched) hits += 1;
+        if (matched) {
+          hits += 1;
+          currentWinStreak += 1;
+          currentMissStreak = 0;
+          longestWinStreak = Math.max(longestWinStreak, currentWinStreak);
+        } else {
+          currentMissStreak += 1;
+          currentWinStreak = 0;
+          longestMissStreak = Math.max(longestMissStreak, currentMissStreak);
+        }
       }
       const pocketCount = radius * 2 + 1;
       const hitRate = evaluatedSpins ? hits / evaluatedSpins : 0;
       const theoreticalRate = pocketCount / 37;
-      return { radius, pocketCount, evaluatedSpins, hits, hitRate, theoreticalRate, differenceFromBaseline: hitRate - theoreticalRate };
+      return { radius, pocketCount, evaluatedSpins, hits, hitRate, longestWinStreak, longestMissStreak, theoreticalRate, differenceFromBaseline: hitRate - theoreticalRate };
     });
     const best = evaluatedSpins ? [...radii].sort((a, b) => b.differenceFromBaseline - a.differenceFromBaseline || a.radius - b.radius)[0] : undefined;
     return { label, requestedSpins, availableSpins: sample.length, evaluatedSpins, radii, bestRadiusVsBaseline: best?.radius ?? null };
