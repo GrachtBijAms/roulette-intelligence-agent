@@ -6,13 +6,13 @@ type Spin = { id: number; number: number; sequence: number; createdAt: string };
 type SessionDetails = Session & { spinCount: number; spins: Spin[] };
 type Sector = { id: string; name: string; alternateNames: string[]; numbers: number[]; pocketCount: number; hits: number; observedRate: number; theoreticalRate: number; differenceFromBaseline: number };
 type SectorAnalysis = { spinCount: number; latestNumber: number | null; neighbourRadius: number; physicalNeighbours: number[]; sectors: Sector[] };
-type NeighbourRadiusResult = { radius: number; pocketCount: number; evaluatedSpins: number; hits: number; hitRate: number; theoreticalRate: number; differenceFromBaseline: number };
+type NeighbourRadiusResult = { radius: number; pocketCount: number; evaluatedSpins: number; hits: number; hitRate: number; longestWinStreak: number; longestMissStreak: number; theoreticalRate: number; differenceFromBaseline: number };
 type NeighbourWindowResult = { label: string; requestedSpins: number | null; availableSpins: number; evaluatedSpins: number; radii: NeighbourRadiusResult[]; bestRadiusVsBaseline: number | null };
 type NeighbourPerformance = { totalSpins: number; windows: NeighbourWindowResult[] };
 type Backtest = {
   totalHistoricalSpins: number; evaluatedSpins: number; rangeSize: number;
   hits: number; misses: number; hitRate: number; theoreticalHitRate: number;
-  expectedHitsAtRandom: number; liftVsRandom: number; longestMissStreak: number;
+  expectedHitsAtRandom: number; liftVsRandom: number; longestMissStreak: number; longestWinStreak: number;
   rollingWindow: number; rollingHitRates: number[];
   selectedRangeCounts: Array<{ start: number; end: number; selections: number }>;
   interpretation: string;
@@ -237,8 +237,8 @@ export default function App() {
                 return <article className="performance-card" key={window.label}>
                   <div className="performance-heading"><h3>{window.label}</h3><span>{window.availableSpins.toLocaleString()} spins</span></div>
                   <div className="performance-summary"><div><span>Evaluated transitions</span><b>{window.evaluatedSpins.toLocaleString()}</b></div><div><span>Largest excess vs baseline</span><b>{best ? `${(best.hitRate * 100).toFixed(2)}%` : '—'}</b></div><div><span>Radius with largest excess</span><b>{best ? `${best.radius} · ${best.pocketCount} pockets` : '—'}</b></div></div>
-                  <div className="performance-table-wrap"><table className="performance-table"><thead><tr><th>Radius</th><th>Pockets</th><th>Hits</th><th>Observed</th><th>Baseline</th><th>Difference</th></tr></thead><tbody>
-                    {window.radii.map((item) => <tr key={item.radius} className={item.radius === window.bestRadiusVsBaseline ? 'best-radius' : ''}><td>{item.radius}</td><td>{item.pocketCount}</td><td>{item.hits}</td><td>{(item.hitRate * 100).toFixed(2)}%</td><td>{(item.theoreticalRate * 100).toFixed(2)}%</td><td className={item.differenceFromBaseline >= 0 ? 'positive' : ''}>{item.differenceFromBaseline >= 0 ? '+' : ''}{(item.differenceFromBaseline * 100).toFixed(2)} pp</td></tr>)}
+                  <div className="performance-table-wrap"><table className="performance-table"><thead><tr><th>Radius</th><th>Pockets</th><th>Hits</th><th>Observed</th><th>Baseline</th><th>Difference</th><th>Longest win</th></tr></thead><tbody>
+                    {window.radii.map((item) => <tr key={item.radius} className={item.radius === window.bestRadiusVsBaseline ? 'best-radius' : ''}><td>{item.radius}</td><td>{item.pocketCount}</td><td>{item.hits}</td><td>{(item.hitRate * 100).toFixed(2)}%</td><td>{(item.theoreticalRate * 100).toFixed(2)}%</td><td className={item.differenceFromBaseline >= 0 ? 'positive' : ''}>{item.differenceFromBaseline >= 0 ? '+' : ''}{(item.differenceFromBaseline * 100).toFixed(2)} pp</td><td>{item.longestWinStreak}</td></tr>)}
                   </tbody></table></div>
                   <p className="chart-caption">Largest historical excess over baseline is descriptive only; checking many radii creates selection bias.</p>
                 </article>;
@@ -253,7 +253,7 @@ export default function App() {
             <div className="backtest-controls"><label>Range size<select value={rangeSize} onChange={(e) => setRangeSize(Number(e.target.value))}>{Array.from({ length: 37 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} pockets</option>)}</select></label><label>Warm-up spins<input type="number" min="1" max={Math.max(1, (details?.spinCount ?? 2) - 1)} value={minHistory} onChange={(e) => setMinHistory(Number(e.target.value))} /></label><button className="primary" onClick={() => void runBacktest()} disabled={!activeId || busy || (details?.spinCount ?? 0) <= minHistory}>Run backtest</button></div>
             {(details?.spinCount ?? 0) <= minHistory && <p className="hint">Record at least {minHistory + 1} spins to run this backtest.</p>}
             {backtest && <div className="backtest-results">
-              <div className="metric-grid result-metrics"><Metric label="Observed hit rate" value={`${(backtest.hitRate * 100).toFixed(1)}%`} hint={`${backtest.hits} hits · ${backtest.misses} misses`} /><Metric label="Theoretical baseline" value={`${(backtest.theoreticalHitRate * 100).toFixed(1)}%`} hint={`${backtest.rangeSize} / 37 pockets`} /><Metric label="Expected hits" value={backtest.expectedHitsAtRandom.toFixed(1)} hint={`${backtest.evaluatedSpins} evaluated spins`} /><Metric label="Longest miss streak" value={String(backtest.longestMissStreak)} hint="In the evaluated sequence" /></div>
+              <div className="metric-grid result-metrics"><Metric label="Observed hit rate" value={`${(backtest.hitRate * 100).toFixed(1)}%`} hint={`${backtest.hits} hits · ${backtest.misses} misses`} /><Metric label="Theoretical baseline" value={`${(backtest.theoreticalHitRate * 100).toFixed(1)}%`} hint={`${backtest.rangeSize} / 37 pockets`} /><Metric label="Expected hits" value={backtest.expectedHitsAtRandom.toFixed(1)} hint={`${backtest.evaluatedSpins} evaluated spins`} /><Metric label="Longest miss streak" value={String(backtest.longestMissStreak)} hint="Consecutive misses" /><Metric label="Longest win streak" value={String(backtest.longestWinStreak)} hint="Consecutive hits" /></div>
               <div className="comparison"><span>Difference from baseline</span><b>{backtest.liftVsRandom >= 0 ? '+' : ''}{(backtest.liftVsRandom * 100).toFixed(1)} percentage points</b></div>
               <div className="range-list"><h3>Ranges selected during the test</h3>{backtest.selectedRangeCounts.map((range) => <div className="range-row" key={range.start}><span>{range.start}–{range.end}</span><div className="range-track"><i style={{ width: `${(range.selections / Math.max(1, backtest.evaluatedSpins)) * 100}%` }} /></div><b>{range.selections}</b></div>)}</div>
               <p className="disclaimer">{backtest.interpretation}</p>
