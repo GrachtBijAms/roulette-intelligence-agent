@@ -46,7 +46,8 @@ export function analyseNextSpinCandidates(spins: number[], candidateCount = 7, r
   if (latestNumber !== null) {
     for (let index = 0; index < spins.length - 1; index += 1) {
       if (spins[index] === latestNumber) {
-        const nextNumber = spins[index + 1]!;\n        transitionCounts[nextNumber] = (transitionCounts[nextNumber] ?? 0) + 1;
+        const nextNumber = spins[index + 1]!;
+        transitionCounts[nextNumber] = (transitionCounts[nextNumber] ?? 0) + 1;
         transitionCount += 1;
       }
     }
