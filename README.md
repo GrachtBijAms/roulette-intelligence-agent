@@ -128,3 +128,8 @@ The importer reads user-supplied data. The project does not scrape casino websit
 ## Streak metrics
 
 The numerical range backtest reports both the longest consecutive hit (win) streak and longest consecutive miss streak in its evaluated sequence. Wheel neighbour performance reports the longest hit and miss streak for each tested physical-wheel radius and history window. A hit means the next recorded spin landed inside the selected numerical range or physical wheel window, respectively; these are historical descriptions, not forecasts.
+
+
+## Physical spin timing assumptions
+
+The dashboard includes an exploratory fixed timing profile: the previous winning pocket is used as the next rotor starting reference; wheel and ball starting positions and directions are assumed repeatable/consistent; the betting window is 30 seconds; ball release is assumed around 25 seconds; and settlement is shown as 10, 12.5, and 15 seconds after release. RPM is intentionally unknown. Because the angular speeds are not measured, the profile does not calculate a landing pocket or claim predictive accuracy. The displayed previous and latest outcomes are recorded results only.
