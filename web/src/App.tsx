@@ -11,6 +11,12 @@ type NeighbourWindowResult = { label: string; requestedSpins: number | null; ava
 type SectorWalkForwardResult = { id: string; name: string; pocketCount: number; evaluatedSpins: number; hits: number; hitRate: number; theoreticalRate: number; differenceFromBaseline: number; longestWinStreak: number; longestMissStreak: number };
 type SectorWalkForwardWindow = { label: string; availableSpins: number; evaluatedSpins: number; sectors: SectorWalkForwardResult[] };
 type NeighbourPerformance = { totalSpins: number; windows: NeighbourWindowResult[]; sectorWindows: SectorWalkForwardWindow[] };
+type TransitionAnalysis = {
+  triggerNumber: number; occurrences: number; evaluatedTransitions: number;
+  nextNumberCounts: Array<{ number: number; count: number; rate: number; theoreticalRate: number; differenceFromBaseline: number }>;
+  mostFrequentRange: { start: number; end: number; pocketCount: number; hits: number; rate: number; theoreticalRate: number; differenceFromBaseline: number } | null;
+  sectorCounts: Array<{ id: string; name: string; pocketCount: number; hits: number; rate: number; theoreticalRate: number; differenceFromBaseline: number }>;
+};
 type Backtest = {
   totalHistoricalSpins: number; evaluatedSpins: number; rangeSize: number;
   hits: number; misses: number; hitRate: number; theoreticalHitRate: number;
@@ -45,6 +51,10 @@ export default function App() {
   const [rangeSize, setRangeSize] = useState(12);
   const [minHistory, setMinHistory] = useState(37);
   const [backtest, setBacktest] = useState<Backtest | null>(null);
+  const [transitionNumber, setTransitionNumber] = useState('5');
+  const [transitionRangeSize, setTransitionRangeSize] = useState(5);
+  const [transitionAnalysis, setTransitionAnalysis] = useState<TransitionAnalysis | null>(null);
+
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -150,6 +160,21 @@ export default function App() {
       setBacktest(result.backtest);
       setMessage('Backtest completed using historical spins only.');
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Backtest failed.'); }
+    finally { setBusy(false); }
+  }
+
+  async function runTransitionAnalysis() {
+    if (!activeId) return;
+    const number = Number(transitionNumber);
+    if (!Number.isInteger(number) || number < 0 || number > 36) {
+      setError('Choose a trigger number from 0 to 36.'); return;
+    }
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const result = await api<{ analysis: TransitionAnalysis }>(`/sessions/${activeId}/transitions/${number}?rangeSize=${transitionRangeSize}`);
+      setTransitionAnalysis(result.analysis);
+      setMessage(`Historical transitions after ${number} analysed.`);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Transition analysis failed.'); }
     finally { setBusy(false); }
   }
 
@@ -268,6 +293,31 @@ export default function App() {
               <p className="disclaimer">Voisins du Zéro, Tiers du Cylindre and Orphelins partition the wheel. Jeu Zéro overlaps Voisins du Zéro, so these four hit rates are not mutually exclusive and should not be added together. Theoretical coverage is fixed at pocket count / 37.</p>
             </div>
             <p className="disclaimer">This is a historical walk-forward comparison, not a predictive model. Testing many radii and selecting the best after seeing the data creates selection bias; fair roulette spins remain independent. The theoretical baseline for radius r is (2r + 1) / 37.</p>
+          </section>
+
+          <section className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">CONDITIONAL HISTORY · NEXT-SPIN TRANSITIONS</p><h2>What followed a number?</h2></div><span className="analysis-tag">EXPLORATORY</span></div>
+            <p className="section-copy">Choose a winning number, such as 5. The analysis finds every occurrence in sequence and counts the immediately following result. It also checks the most frequent numerical range and the four French sectors.</p>
+            <div className="backtest-controls">
+              <label>Previous winning number<input type="number" min="0" max="36" step="1" value={transitionNumber} onChange={(event) => setTransitionNumber(event.target.value)} /></label>
+              <label>Numerical range size<select value={transitionRangeSize} onChange={(event) => setTransitionRangeSize(Number(event.target.value))}>{[3,5,7,9,12,17].map((size) => <option key={size} value={size}>{size} pockets</option>)}</select></label>
+              <button className="primary" onClick={() => void runTransitionAnalysis()} disabled={!activeId || busy}>Analyse next numbers</button>
+            </div>
+            {transitionAnalysis && <div className="backtest-results">
+              <div className="performance-summary">
+                <div><span>Occurrences of {transitionAnalysis.triggerNumber}</span><b>{transitionAnalysis.occurrences.toLocaleString()}</b></div>
+                <div><span>Following results found</span><b>{transitionAnalysis.evaluatedTransitions.toLocaleString()}</b></div>
+                <div><span>Most frequent range</span><b>{transitionAnalysis.mostFrequentRange ? `${transitionAnalysis.mostFrequentRange.start}–${transitionAnalysis.mostFrequentRange.end}` : '—'}</b></div>
+              </div>
+              <h3 className="transition-subheading">Numbers that came immediately after {transitionAnalysis.triggerNumber}</h3>
+              {transitionAnalysis.nextNumberCounts.length ? <div className="transition-pocket-grid">{transitionAnalysis.nextNumberCounts.slice(0,12).map((item) => <div className="transition-pocket" key={item.number}><span className={item.number === 0 ? 'result-ball zero' : 'result-ball'}>{item.number}</span><b>{item.count} times</b><small>{(item.rate * 100).toFixed(2)}%</small></div>)}</div> : <p className="empty">No occurrence with a following spin was found.</p>}
+              {transitionAnalysis.mostFrequentRange && <p className="comparison">Most frequent {transitionAnalysis.mostFrequentRange.pocketCount}-number range: <b>{transitionAnalysis.mostFrequentRange.start}–{transitionAnalysis.mostFrequentRange.end}</b> · {(transitionAnalysis.mostFrequentRange.rate * 100).toFixed(2)}% observed vs {(transitionAnalysis.mostFrequentRange.theoreticalRate * 100).toFixed(2)}% baseline</p>}
+              <h3 className="transition-subheading">Four series among the following results</h3>
+              <div className="performance-table-wrap"><table className="performance-table"><thead><tr><th>Series</th><th>Hits</th><th>Observed</th><th>Baseline</th><th>Difference</th></tr></thead><tbody>
+                {transitionAnalysis.sectorCounts.map((sector) => <tr key={sector.id}><td>{sector.name}</td><td>{sector.hits}</td><td>{(sector.rate * 100).toFixed(2)}%</td><td>{(sector.theoreticalRate * 100).toFixed(2)}%</td><td className={sector.differenceFromBaseline >= 0 ? 'positive' : ''}>{sector.differenceFromBaseline >= 0 ? '+' : ''}{(sector.differenceFromBaseline * 100).toFixed(2)} pp</td></tr>)}
+              </tbody></table></div>
+              <p className="disclaimer">This is a conditional historical description: it answers what followed {transitionAnalysis.triggerNumber} in this dataset. The theoretical next-pocket probability remains 1/37; a frequent historical follower is not more likely on the next spin.</p>
+            </div>}
           </section>
 
           <section className="panel physical-assumption-panel">
