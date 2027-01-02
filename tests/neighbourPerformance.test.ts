@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyseNeighbourPerformance } from '../src/services/neighbourPerformance.js';
+import { analyseNeighbourPerformance, analyseSectorWalkForward } from '../src/services/neighbourPerformance.js';
 
 describe('walk-forward wheel neighbour performance', () => {
   it('checks each next spin against the physical neighbours of the previous spin', () => {
@@ -28,4 +28,23 @@ describe('walk-forward wheel neighbour performance', () => {
     expect(result.windows[0]?.bestRadiusVsBaseline).toBeNull();
     expect(() => analyseNeighbourPerformance([37])).toThrow(/0 to 36/);
   });
+  it('walks forward across all four fixed French wheel series', () => {
+    const result = analyseSectorWalkForward([0, 32, 15, 5]);
+    const all = result.find((window) => window.label === 'All history')!;
+    expect(all.evaluatedSpins).toBe(3);
+    expect(all.sectors.map((sector) => sector.name)).toEqual([
+      'Voisins du Zéro', 'Tiers du Cylindre', 'Orphelins', 'Jeu Zéro',
+    ]);
+    const voisins = all.sectors.find((sector) => sector.id === 'voisins-du-zero')!;
+    expect(voisins.hits).toBe(2);
+    expect(voisins.theoreticalRate).toBeCloseTo(17 / 37);
+    const tiers = all.sectors.find((sector) => sector.id === 'tiers-du-cylindre')!;
+    expect(tiers.hits).toBe(1);
+    const orphelins = all.sectors.find((sector) => sector.id === 'orphelins')!;
+    expect(orphelins.hits).toBe(0);
+    const jeuZero = all.sectors.find((sector) => sector.id === 'jeu-zero')!;
+    expect(jeuZero.hits).toBe(2);
+    expect(result.map((window) => window.label)).toEqual(['Last 120', 'Last 500', 'All history']);
+  });
+
 });
