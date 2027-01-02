@@ -28,3 +28,37 @@
 @media (max-width: 760px) {
   .storage-controls { grid-template-columns: 1fr; align-items: stretch; }
 }
+
+
+/* Probability intelligence panel and mobile-safe scrolling */
+.probability-panel{min-width:0;overflow:hidden}
+.probability-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.probability-card,.hot-cold-card{min-width:0;background:#101b2a;border:1px solid #293b50;border-radius:9px;padding:13px}
+.probability-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.probability-card-heading h3{margin:0;color:#e8eff6;font-size:12px}
+.probability-card-heading span{font-size:9px;color:#8da1b7;text-align:right}
+.probability-card>strong{display:block;color:#f0d08d;font-size:24px;margin:12px 0 8px}
+.probability-track{height:6px;border-radius:8px;background:#293b50;overflow:hidden}
+.probability-track i{height:100%;display:block;background:linear-gradient(90deg,#4b9f8c,#85d8bd);border-radius:8px}
+.probability-values{display:flex;justify-content:space-between;gap:8px;margin-top:9px;color:#8da1b7;font-size:9px}
+.probability-values b{color:#dce6ef}
+.probability-difference{display:block;color:#d9b477;font-size:9px;margin-top:8px}
+.probability-difference.positive{color:#8ed8c4}
+.hot-cold-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.hot-cold-card{display:grid;gap:9px}
+.hot-cold-row{display:flex;align-items:center;gap:9px;padding-top:8px;border-top:1px solid #26374c}
+.hot-cold-row .result-ball{width:30px;height:30px;flex:0 0 30px}
+.hot-cold-row>div{display:grid;gap:3px;min-width:0}
+.hot-cold-row b{font-size:10px;color:#e5edf5}
+.hot-cold-row small{font-size:9px;color:#8da1b7;line-height:1.35}
+@media(max-width:600px){
+  html,body,#root{max-width:100%;overflow-x:hidden}
+  .shell{width:100%;padding-left:12px;padding-right:12px}
+  .workspace,.main-column,.panel{min-width:0}
+  .probability-grid,.hot-cold-grid{grid-template-columns:1fr}
+  .probability-card-heading{align-items:flex-start}
+  .probability-card>strong{font-size:22px}
+  .probability-values{flex-wrap:wrap}
+  .performance-table-wrap{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .frequency-chart{overflow:hidden}
+}
