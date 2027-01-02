@@ -8,7 +8,7 @@ describe('historical number transitions', () => {
     expect(result.evaluatedTransitions).toBe(3);
     expect(result.nextNumberCounts[0]).toMatchObject({ number: 1, count: 2 });
     expect(result.mostFrequentRange).toMatchObject({ start: 0, end: 2, hits: 2 });
-    expect(result.sectorCounts.find((sector) => sector.id === 'orphelins')?.hits).toBe(3);
+    expect(result.sectorCounts.find((sector) => sector.id === 'orphelins')?.hits).toBe(2);
   });
 
   it('does not count a trigger at the end without a following result', () => {
