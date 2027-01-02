@@ -13,26 +13,26 @@ export interface WheelSectorDefinition {
 export const WHEEL_SECTORS: WheelSectorDefinition[] = [
   {
     id: 'voisins-du-zero',
-    name: 'Voisins du Zéro',
-    alternateNames: ['Neighbours of Zero'],
+    name: 'Neighbours of Zero',
+    alternateNames: ['Voisins du Zéro'],
     numbers: [0, 2, 3, 4, 7, 12, 15, 18, 19, 21, 22, 25, 26, 28, 29, 32, 35],
   },
   {
     id: 'tiers-du-cylindre',
-    name: 'Tiers du Cylindre',
-    alternateNames: ['Petite Série', 'Small Series', '5/8 Series'],
+    name: 'Thirds of the Wheel',
+    alternateNames: ['Tiers du Cylindre', 'Petite Série', 'Small Series', '5/8 Series'],
     numbers: [5, 8, 10, 11, 13, 16, 23, 24, 27, 30, 33, 36],
   },
   {
     id: 'orphelins',
-    name: 'Orphelins',
-    alternateNames: ['Orphans'],
+    name: 'Orphans',
+    alternateNames: ['Orphelins'],
     numbers: [1, 6, 9, 14, 17, 20, 31, 34],
   },
   {
     id: 'jeu-zero',
-    name: 'Jeu Zéro',
-    alternateNames: ['Zero Game'],
+    name: 'Zero Game',
+    alternateNames: ['Jeu Zéro'],
     numbers: [0, 3, 12, 15, 26, 32, 35],
   },
 ];
