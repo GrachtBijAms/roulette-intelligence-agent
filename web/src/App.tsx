@@ -353,7 +353,7 @@ export default function App() {
 
           <section className="panel">
             <div className="panel-heading"><div><p className="eyebrow">EUROPEAN WHEEL · FRENCH SECTORS</p><h2>Wheel Sector Intelligence</h2></div><span className="analysis-tag">DESCRIPTIVE</span></div>
-            <p className="section-copy">Sector membership follows the standard European wheel layout. Petite Série is shown as an alternate name for Tiers du Cylindre, not as an extra sector.</p>
+            <p className="section-copy">Sector membership follows the standard European wheel layout. French names are available as alternate labels; Thirds of the Wheel is also known as Tiers du Cylindre, Petite Série and 5/8 Series.</p>
             <div className="neighbour-controls"><label>Neighbours on each side<select value={neighbourRadius} onChange={(e) => setNeighbourRadius(Number(e.target.value))}>{Array.from({ length: 19 }, (_, radius) => <option key={radius} value={radius}>{radius} {radius === 1 ? 'neighbour' : 'neighbours'} · {radius * 2 + 1} pockets total</option>)}</select></label><span>Adjusts the physical wheel window around the latest result.</span></div>
             <div className="neighbour-box">
               <div><span className="mini-label">LATEST NUMBER</span><strong>{sectorAnalysis?.latestNumber ?? '—'}</strong></div>
@@ -391,7 +391,7 @@ export default function App() {
               })}
             </div>
             <div className="sector-walkforward">
-              <div className="landing-heading"><div><p className="eyebrow">FIXED FRENCH SECTORS · WALK-FORWARD</p><h3>Four Series Performance</h3></div><span className="analysis-tag">HISTORICAL</span></div>
+              <div className="landing-heading"><div><p className="eyebrow">FIXED WHEEL SECTORS · WALK-FORWARD</p><h3>Four Series Performance</h3></div><span className="analysis-tag">HISTORICAL</span></div>
               <p className="section-copy">Each next spin is checked against the four predefined sector groups. This evaluates fixed coverage, rather than choosing a sector after seeing the next result.</p>
               {neighbourPerformance?.sectorWindows.map((window) => <article className="performance-card" key={window.label}>
                 <div className="performance-heading"><h3>{window.label}</h3><span>{window.evaluatedSpins.toLocaleString()} transitions</span></div>
@@ -399,7 +399,7 @@ export default function App() {
                   {window.sectors.map((sector) => <tr key={sector.id}><td>{sector.name}</td><td>{sector.pocketCount}</td><td>{sector.hits.toLocaleString()}</td><td>{(sector.hitRate * 100).toFixed(2)}%</td><td>{(sector.theoreticalRate * 100).toFixed(2)}%</td><td className={sector.differenceFromBaseline >= 0 ? 'positive' : ''}>{sector.differenceFromBaseline >= 0 ? '+' : ''}{(sector.differenceFromBaseline * 100).toFixed(2)} pp</td><td>{sector.longestWinStreak}</td><td>{sector.longestMissStreak}</td></tr>)}
                 </tbody></table></div>
               </article>)}
-              <p className="disclaimer">Voisins du Zéro, Tiers du Cylindre and Orphelins partition the wheel. Jeu Zéro overlaps Voisins du Zéro, so these four hit rates are not mutually exclusive and should not be added together. Theoretical coverage is fixed at pocket count / 37.</p>
+              <p className="disclaimer">Neighbours of Zero, Thirds of the Wheel and Orphans partition the wheel. Zero Game overlaps Neighbours of Zero, so these four hit rates are not mutually exclusive and should not be added together. Theoretical coverage is fixed at pocket count / 37.</p>
             </div>
             <p className="disclaimer">This is a historical walk-forward comparison, not a predictive model. Testing many radii and selecting the best after seeing the data creates selection bias; fair roulette spins remain independent. The theoretical baseline for radius r is (2r + 1) / 37.</p>
           </section>
