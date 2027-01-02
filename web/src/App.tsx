@@ -8,7 +8,9 @@ type Sector = { id: string; name: string; alternateNames: string[]; numbers: num
 type SectorAnalysis = { spinCount: number; latestNumber: number | null; neighbourRadius: number; physicalNeighbours: number[]; sectors: Sector[] };
 type NeighbourRadiusResult = { radius: number; pocketCount: number; evaluatedSpins: number; hits: number; hitRate: number; longestWinStreak: number; longestMissStreak: number; theoreticalRate: number; differenceFromBaseline: number };
 type NeighbourWindowResult = { label: string; requestedSpins: number | null; availableSpins: number; evaluatedSpins: number; radii: NeighbourRadiusResult[]; bestRadiusVsBaseline: number | null };
-type NeighbourPerformance = { totalSpins: number; windows: NeighbourWindowResult[] };
+type SectorWalkForwardResult = { id: string; name: string; pocketCount: number; evaluatedSpins: number; hits: number; hitRate: number; theoreticalRate: number; differenceFromBaseline: number; longestWinStreak: number; longestMissStreak: number };
+type SectorWalkForwardWindow = { label: string; availableSpins: number; evaluatedSpins: number; sectors: SectorWalkForwardResult[] };
+type NeighbourPerformance = { totalSpins: number; windows: NeighbourWindowResult[]; sectorWindows: SectorWalkForwardWindow[] };
 type Backtest = {
   totalHistoricalSpins: number; evaluatedSpins: number; rangeSize: number;
   hits: number; misses: number; hitRate: number; theoreticalHitRate: number;
@@ -253,6 +255,17 @@ export default function App() {
                   <p className="chart-caption">Largest historical excess over baseline is descriptive only; checking many radii creates selection bias.</p>
                 </article>;
               })}
+            </div>
+            <div className="sector-walkforward">
+              <div className="landing-heading"><div><p className="eyebrow">FIXED FRENCH SECTORS · WALK-FORWARD</p><h3>Four Series Performance</h3></div><span className="analysis-tag">HISTORICAL</span></div>
+              <p className="section-copy">Each next spin is checked against the four predefined sector groups. This evaluates fixed coverage, rather than choosing a sector after seeing the next result.</p>
+              {neighbourPerformance?.sectorWindows.map((window) => <article className="performance-card" key={window.label}>
+                <div className="performance-heading"><h3>{window.label}</h3><span>{window.evaluatedSpins.toLocaleString()} transitions</span></div>
+                <div className="performance-table-wrap"><table className="performance-table"><thead><tr><th>Series</th><th>Pockets</th><th>Hits</th><th>Observed</th><th>Baseline</th><th>Difference</th><th>Longest win</th><th>Longest miss</th></tr></thead><tbody>
+                  {window.sectors.map((sector) => <tr key={sector.id}><td>{sector.name}</td><td>{sector.pocketCount}</td><td>{sector.hits.toLocaleString()}</td><td>{(sector.hitRate * 100).toFixed(2)}%</td><td>{(sector.theoreticalRate * 100).toFixed(2)}%</td><td className={sector.differenceFromBaseline >= 0 ? 'positive' : ''}>{sector.differenceFromBaseline >= 0 ? '+' : ''}{(sector.differenceFromBaseline * 100).toFixed(2)} pp</td><td>{sector.longestWinStreak}</td><td>{sector.longestMissStreak}</td></tr>)}
+                </tbody></table></div>
+              </article>)}
+              <p className="disclaimer">Voisins du Zéro, Tiers du Cylindre and Orphelins partition the wheel. Jeu Zéro overlaps Voisins du Zéro, so these four hit rates are not mutually exclusive and should not be added together. Theoretical coverage is fixed at pocket count / 37.</p>
             </div>
             <p className="disclaimer">This is a historical walk-forward comparison, not a predictive model. Testing many radii and selecting the best after seeing the data creates selection bias; fair roulette spins remain independent. The theoretical baseline for radius r is (2r + 1) / 37.</p>
           </section>
