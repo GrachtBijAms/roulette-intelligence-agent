@@ -109,7 +109,8 @@ export function createApiRouter(service: RouletteService): Router {
   router.get('/sessions/:sessionId/neighbour-performance', (req, res, next) => {
     try {
       const session = service.getSession(req.params.sessionId);
-      const numbers = session.spins.map((spin) => spin.number);\n      res.json({ analysis: analyseNeighbourPerformance(numbers), sectorWindows: analyseSectorWalkForward(numbers) });
+      const numbers = session.spins.map((spin) => spin.number);
+      res.json({ analysis: analyseNeighbourPerformance(numbers), sectorWindows: analyseSectorWalkForward(numbers) });
     } catch (error) { next(error); }
   });
 
