@@ -234,10 +234,16 @@ export default function App() {
 
   return (
     <main className="shell">
-      <header className="topbar">
-        <a className="brand" href="#"><span className="brand-mark">R</span><span>Roulette <b>Intelligence</b><small>EUROPEAN ROULETTE LAB</small></span></a>
+      <header className="topbar" id="top">
+        <a className="brand" href="#top"><span className="brand-mark">R</span><span>Roulette <b>Intelligence</b><small>EUROPEAN ROULETTE LAB</small></span></a>
         <span className="live-tag"><i /> BROWSER DATA · 0–36</span>
       </header>
+      <nav className="mobile-dock" aria-label="Dashboard shortcuts">
+        <a href="#session-overview"><span>◉</span>Session</a>
+        <a href="#wheel-vision"><span>◎</span>Wheel</a>
+        <a href="#probability-intelligence"><span>▥</span>Stats</a>
+        <a href="#history-analysis"><span>↗</span>Analysis</a>
+      </nav>
 
       <section className="intro">
         <div><p className="eyebrow">OBSERVE · IMPORT · TEST</p><h1>Understand the history.<br /><em>Measure the pattern.</em></h1><p className="intro-copy">A private workspace for recording roulette outcomes and testing numerical-range ideas against historical data.</p></div>
@@ -270,7 +276,7 @@ export default function App() {
         </aside>
 
         <div className="main-column">
-          <section className="panel">
+          <section className="panel" id="session-overview">
             <div className="panel-heading"><div><p className="eyebrow">SESSION OVERVIEW</p><h2>{details?.name ?? 'Select a session'}</h2></div><span className="muted">{details?.createdAt ? new Date(details.createdAt).toLocaleDateString() : '—'}</span></div>
             <div className="metric-grid">
               <Metric label="Recorded spins" value={String(details?.spinCount ?? 0)} hint="All imported + manual results" />
@@ -311,7 +317,7 @@ export default function App() {
             <p className="disclaimer">This score is not a probability estimate and does not establish an advantage. The component weights are exploratory and should be judged only with separate walk-forward validation. On a fair European wheel, every pocket remains 1/37 on the next spin.</p>
           </section>
 
-          <section className="panel probability-panel">
+          <section className="panel probability-panel" id="probability-intelligence">
             <div className="panel-heading"><div><p className="eyebrow">EUROPEAN ROULETTE · 37 POCKETS</p><h2>Probability Intelligence</h2></div><span className="analysis-tag">LIVE SESSION</span></div>
             <p className="section-copy">Observed outcomes from this session compared with the fixed probability on a fair European wheel. Zero is excluded from even/odd and red/black, and from all three dozens.</p>
             <div className="probability-grid">
@@ -351,8 +357,8 @@ export default function App() {
             <div className="result-strip">{recent.length ? recent.map((spin) => <span className={pocketBallClass(spin.number)} key={spin.id}>{spin.number}</span>) : <p className="empty">No results yet. Add a spin or import a history file.</p>}</div>
           </section>
 
-          <section className="panel">
-            <div className="panel-heading"><div><p className="eyebrow">EUROPEAN WHEEL · FRENCH SECTORS</p><h2>Wheel Sector Intelligence</h2></div><span className="analysis-tag">DESCRIPTIVE</span></div>
+          <section className="panel wheel-vision-panel" id="wheel-vision">
+            <div className="panel-heading"><div><p className="eyebrow">EUROPEAN WHEEL · SECTOR MAP</p><h2>Wheel Sector Intelligence</h2></div><span className="analysis-tag">DESCRIPTIVE</span></div>
             <p className="section-copy">Sector membership follows the standard European wheel layout. French names are available as alternate labels; Thirds of the Wheel is also known as Tiers du Cylindre, Petite Série and 5/8 Series.</p>
             <div className="neighbour-controls"><label>Neighbours on each side<select value={neighbourRadius} onChange={(e) => setNeighbourRadius(Number(e.target.value))}>{Array.from({ length: 19 }, (_, radius) => <option key={radius} value={radius}>{radius} {radius === 1 ? 'neighbour' : 'neighbours'} · {radius * 2 + 1} pockets total</option>)}</select></label><span>Adjusts the physical wheel window around the latest result.</span></div>
             <div className="neighbour-box">
@@ -374,7 +380,7 @@ export default function App() {
           </section>
 
 
-          <section className="panel">
+          <section className="panel" id="history-analysis">
             <div className="panel-heading"><div><p className="eyebrow">WALK-FORWARD · PHYSICAL WHEEL</p><h2>Neighbour Performance Analysis</h2></div><span className="analysis-tag">HISTORICAL</span></div>
             <p className="section-copy">For each pair of consecutive spins, the previous number defines a wheel window and the next number is checked against it. Each radius is tested independently on the same historical window.</p>
             <div className="neighbour-performance-grid">
