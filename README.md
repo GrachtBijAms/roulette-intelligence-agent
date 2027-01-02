@@ -123,3 +123,8 @@ The sector analysis uses the European wheel order. The three main sectors (Voisi
 A fair European roulette wheel gives each pocket a 1/37 chance on each spin. A numerical range of N pockets has a theoretical hit probability of N/37. Historical frequency does not make a number due or establish an increased chance on the next spin. A backtest result above the theoretical baseline on one sample does not prove a persistent edge.
 
 The importer reads user-supplied data. The project does not scrape casino websites, automate casino accounts, or bypass provider restrictions. Provider-specific collection should use an authorised export or API where available.
+
+
+## Streak metrics
+
+The numerical range backtest reports both the longest consecutive hit (win) streak and longest consecutive miss streak in its evaluated sequence. Wheel neighbour performance reports the longest hit and miss streak for each tested physical-wheel radius and history window. A hit means the next recorded spin landed inside the selected numerical range or physical wheel window, respectively; these are historical descriptions, not forecasts.
