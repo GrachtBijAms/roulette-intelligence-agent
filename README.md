@@ -50,6 +50,8 @@ SQLite data is stored in `data/roulette.sqlite` by default. Set `DATABASE_PATH` 
 - View observed number frequencies and recent results.\n- Rank an exploratory next-spin shortlist using recent frequency, historical transitions after the latest pocket, and physical wheel proximity. Scores are relative ranking points, not probabilities.
 - Compare observed even/odd, red/black, and first/second/third dozen rates with theoretical European roulette probabilities.
 - Identify the five hottest and five coldest pockets in the selected session, with observed and theoretical frequencies.
+- Explore a circular European wheel view with physical pocket order, sector map, latest-neighbour highlighting, and recent-frequency candidate highlighting.
+- Use a thumb-friendly mobile shortcut dock, compact session list, and horizontally scrollable analysis tables.
 - Analyse the four standard European wheel sectors in English: Neighbours of Zero, Thirds of the Wheel, Orphans, and Zero Game. French names are retained as alternate labels.
 - View observed sector hit rates against each sector's theoretical pocket-count baseline.
 - Adjust the physical wheel-neighbour radius around the latest result.
