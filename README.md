@@ -1,6 +1,6 @@
 # Roulette Intelligence Agent
 
-A local European roulette workspace for recording spin results, importing historical CSV/JSON data, and evaluating numerical-range selection rules with walk-forward backtesting. The React dashboard is designed for descriptive analysis, not betting recommendations or predictions.
+A browser-based European roulette workspace for recording spin results, importing historical CSV/JSON data, and evaluating numerical-range selection rules with walk-forward backtesting. Data is processed locally in the browser; the dashboard is designed for descriptive analysis, not betting recommendations or predictions.
 
 ## Requirements
 
@@ -29,7 +29,7 @@ Terminal 2 — React dashboard:
 npm run dev:web
 ```
 
-Open the dashboard at **http://localhost:5173**. The Vite development server proxies API requests to http://localhost:3000.
+Open the dashboard at **http://localhost:5173**. The dashboard now runs its data and analysis engine locally in the browser; no API server is required.
 
 ## Production build and run
 
@@ -44,7 +44,7 @@ SQLite data is stored in `data/roulette.sqlite` by default. Set `DATABASE_PATH` 
 
 ## Dashboard features
 
-- Create and switch between local roulette sessions.
+- Create and switch between local roulette sessions.\n- Choose persistent IndexedDB storage or temporary in-memory session storage.\n- Keep persistent history on the same browser/device across browser restarts; temporary data is cleared when the page is refreshed or closed.\n- Clear persistent browser data with an explicit confirmation.
 - Record individual spin results from 0 to 36.
 - Import CSV or JSON spin history.
 - View observed number frequencies and recent results.
@@ -146,3 +146,16 @@ The walk-forward analysis also reports the four fixed French wheel series (Voisi
 ### Conditional number transitions
 
 The dashboard can analyse what immediately followed a selected pocket (for example, 5) in the recorded sequence. It counts every occurrence with a subsequent spin, ranks the next pockets, finds the most frequent contiguous numerical range of a selected size, and reports the four French sector frequencies. The result is a descriptive conditional-history analysis; it does not change the 1/37 theoretical probability of any next pocket on a fair wheel.
+
+
+## Browser storage and deployment
+
+The dashboard uses a browser-side data adapter. **Persistent** mode stores sessions and spins in IndexedDB and survives browser restarts on the same browser profile/device. **Temporary** mode stores data in memory and clears it when the page is refreshed or closed. The two modes are isolated; switching modes does not copy data between them. Use CSV/JSON import to load history into either mode. Browser data is not synchronised across devices, so export and retain your original source files as backups.
+
+For Vercel, import this GitHub repository and configure:
+- Framework preset: Other
+- Build command: `npm run build:web`
+- Output directory: `web-dist`
+- Install command: `npm install`
+
+The deployed site is static; no server or hosted database is required for dashboard operation.
