@@ -27,6 +27,8 @@ type Backtest = {
   interpretation: string;
 };
 
+const RED_NUMBERS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+
 export default function App() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeId, setActiveId] = useState('');
@@ -281,6 +283,41 @@ export default function App() {
               {frequencies.map((count, number) => <div className="bar-column" key={number} title={`Number ${number}: ${count} occurrences`}><span className="bar-value">{count || ''}</span><div className={number === 0 ? 'bar zero-bar' : 'bar'} style={{ height: `${Math.max(count ? 5 : 1, (count / maxFrequency) * 100)}%` }} /><span className={number === 0 ? 'bar-label zero-label' : 'bar-label'}>{number}</span></div>)}
             </div>
             <p className="chart-caption">Observed frequency is descriptive. On a fair European wheel, every pocket has a 1/37 chance on each spin.</p>
+          </section>
+
+          <section className="panel probability-panel">
+            <div className="panel-heading"><div><p className="eyebrow">EUROPEAN ROULETTE · 37 POCKETS</p><h2>Probability Intelligence</h2></div><span className="analysis-tag">LIVE SESSION</span></div>
+            <p className="section-copy">Observed outcomes from this session compared with the fixed probability on a fair European wheel. Zero is excluded from even/odd and red/black, and from all three dozens.</p>
+            <div className="probability-grid">
+              {[
+                { label: 'Even', hits: frequencies.reduce((sum, count, number) => sum + (number !== 0 && number % 2 === 0 ? count : 0), 0), pockets: 18 },
+                { label: 'Odd', hits: frequencies.reduce((sum, count, number) => sum + (number % 2 === 1 ? count : 0), 0), pockets: 18 },
+                { label: 'Red', hits: frequencies.reduce((sum, count, number) => sum + (RED_NUMBERS.has(number) ? count : 0), 0), pockets: 18 },
+                { label: 'Black', hits: frequencies.reduce((sum, count, number) => sum + (number !== 0 && !RED_NUMBERS.has(number) ? count : 0), 0), pockets: 18 },
+                { label: '1st dozen', hits: frequencies.slice(1, 13).reduce((a, b) => a + b, 0), pockets: 12 },
+                { label: '2nd dozen', hits: frequencies.slice(13, 25).reduce((a, b) => a + b, 0), pockets: 12 },
+                { label: '3rd dozen', hits: frequencies.slice(25, 37).reduce((a, b) => a + b, 0), pockets: 12 },
+              ].map((item) => {
+                const observed = details?.spinCount ? item.hits / details.spinCount : 0;
+                const baseline = item.pockets / 37;
+                return <article className="probability-card" key={item.label}>
+                  <div className="probability-card-heading"><h3>{item.label}</h3><span>{item.pockets}/37 pockets</span></div>
+                  <strong>{details?.spinCount ? (observed * 100).toFixed(2) + '%' : '—'}</strong>
+                  <div className="probability-track"><i style={{ width: (observed * 100) + '%' }} /></div>
+                  <div className="probability-values"><span>Observed <b>{item.hits}</b></span><span>Expected <b>{(baseline * 100).toFixed(2)}%</b></span></div>
+                  <small className={observed >= baseline ? 'probability-difference positive' : 'probability-difference'}>{details?.spinCount ? (observed >= baseline ? '+' : '') + ((observed - baseline) * 100).toFixed(2) + ' pp vs baseline' : 'No spins recorded'}</small>
+                </article>;
+              })}
+            </div>
+            <div className="hot-cold-grid">
+              <article className="hot-cold-card"><div className="probability-card-heading"><h3>🔥 Hot numbers</h3><span>Top 5 · most frequent</span></div>
+                {details?.spinCount ? [...frequencies.keys()].sort((a, b) => (frequencies[b] ?? 0) - (frequencies[a] ?? 0) || a - b).slice(0, 5).map((number) => <div className="hot-cold-row" key={number}><span className={number === 0 ? 'result-ball zero' : 'result-ball'}>{number}</span><div><b>{frequencies[number]} appearances</b><small>{((frequencies[number] / details.spinCount) * 100).toFixed(2)}% observed · {(100 / 37).toFixed(2)}% theoretical</small></div></div>) : <p className="empty">Add spins to identify hot numbers.</p>}
+              </article>
+              <article className="hot-cold-card"><div className="probability-card-heading"><h3>❄️ Cold numbers</h3><span>Bottom 5 · least frequent</span></div>
+                {details?.spinCount ? [...frequencies.keys()].sort((a, b) => (frequencies[a] ?? 0) - (frequencies[b] ?? 0) || a - b).slice(0, 5).map((number) => <div className="hot-cold-row" key={number}><span className={number === 0 ? 'result-ball zero' : 'result-ball'}>{number}</span><div><b>{frequencies[number]} appearances</b><small>{((frequencies[number] / details.spinCount) * 100).toFixed(2)}% observed · {(100 / 37).toFixed(2)}% theoretical</small></div></div>) : <p className="empty">Add spins to identify cold numbers.</p>}
+              </article>
+            </div>
+            <p className="disclaimer">Theoretical probability per spin: even 18/37, odd 18/37, red 18/37, black 18/37, each dozen 12/37. Zero (1/37) is neither even nor odd, neither red nor black, and outside the dozens. Hot/cold labels describe this sample only; they do not make a number more or less likely on the next spin.</p>
           </section>
 
           <section className="panel">
