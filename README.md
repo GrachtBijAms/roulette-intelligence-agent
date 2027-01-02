@@ -133,3 +133,8 @@ The numerical range backtest reports both the longest consecutive hit (win) stre
 ## Physical spin timing assumptions
 
 The dashboard includes an exploratory fixed timing profile: the previous winning pocket is used as the next rotor starting reference; wheel and ball starting positions and directions are assumed repeatable/consistent; the betting window is 30 seconds; ball release is assumed around 25 seconds; and settlement is shown as 10, 12.5, and 15 seconds after release. RPM is intentionally unknown. Because the angular speeds are not measured, the profile does not calculate a landing pocket or claim predictive accuracy. The displayed previous and latest outcomes are recorded results only.
+
+
+### Pictorial landing estimate
+
+The dashboard highlights the seven most frequent pockets in the latest 120 recorded outcomes on the circular European wheel. The 35 s, 37.5 s, and 40 s settlement scenarios share the same frequency-ranked shortlist because the project does not have wheel or ball angular-speed measurements; timing alone cannot calculate a landing pocket. Treat this as a descriptive visualisation, not a physical prediction or betting signal.
