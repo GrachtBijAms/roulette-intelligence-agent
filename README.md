@@ -141,3 +141,8 @@ The dashboard highlights the seven most frequent pockets in the latest 120 recor
 
 
 The walk-forward analysis also reports the four fixed French wheel series (Voisins du Zéro, Tiers du Cylindre / Petite Série / 5/8 Series, Orphelins, and Jeu Zéro) over the last 120, last 500, and all-history windows. Each next spin is checked against each predefined group; Jeu Zéro overlaps Voisins du Zéro, so the four hit rates are not additive.
+
+
+### Conditional number transitions
+
+The dashboard can analyse what immediately followed a selected pocket (for example, 5) in the recorded sequence. It counts every occurrence with a subsequent spin, ranks the next pockets, finds the most frequent contiguous numerical range of a selected size, and reports the four French sector frequencies. The result is a descriptive conditional-history analysis; it does not change the 1/37 theoretical probability of any next pocket on a fair wheel.
