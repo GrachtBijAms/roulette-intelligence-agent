@@ -391,11 +391,11 @@ export default function App() {
               })}
             </div>
             <div className="sector-walkforward">
-              <div className="landing-heading"><div><p className="eyebrow">FIXED WHEEL SECTORS · WALK-FORWARD</p><h3>Four Series Performance</h3></div><span className="analysis-tag">HISTORICAL</span></div>
+              <div className="landing-heading"><div><p className="eyebrow">FIXED WHEEL SECTORS · WALK-FORWARD</p><h3>Four Sector Performance</h3></div><span className="analysis-tag">HISTORICAL</span></div>
               <p className="section-copy">Each next spin is checked against the four predefined sector groups. This evaluates fixed coverage, rather than choosing a sector after seeing the next result.</p>
               {neighbourPerformance?.sectorWindows.map((window) => <article className="performance-card" key={window.label}>
                 <div className="performance-heading"><h3>{window.label}</h3><span>{window.evaluatedSpins.toLocaleString()} transitions</span></div>
-                <div className="performance-table-wrap"><table className="performance-table"><thead><tr><th>Series</th><th>Pockets</th><th>Hits</th><th>Observed</th><th>Baseline</th><th>Difference</th><th>Longest win</th><th>Longest miss</th></tr></thead><tbody>
+                <div className="performance-table-wrap"><table className="performance-table"><thead><tr><th>Sector</th><th>Pockets</th><th>Hits</th><th>Observed</th><th>Baseline</th><th>Difference</th><th>Longest win</th><th>Longest miss</th></tr></thead><tbody>
                   {window.sectors.map((sector) => <tr key={sector.id}><td>{sector.name}</td><td>{sector.pocketCount}</td><td>{sector.hits.toLocaleString()}</td><td>{(sector.hitRate * 100).toFixed(2)}%</td><td>{(sector.theoreticalRate * 100).toFixed(2)}%</td><td className={sector.differenceFromBaseline >= 0 ? 'positive' : ''}>{sector.differenceFromBaseline >= 0 ? '+' : ''}{(sector.differenceFromBaseline * 100).toFixed(2)} pp</td><td>{sector.longestWinStreak}</td><td>{sector.longestMissStreak}</td></tr>)}
                 </tbody></table></div>
               </article>)}
@@ -421,7 +421,7 @@ export default function App() {
               <h3 className="transition-subheading">Numbers that came immediately after {transitionAnalysis.triggerNumber}</h3>
               {transitionAnalysis.nextNumberCounts.length ? <div className="transition-pocket-grid">{transitionAnalysis.nextNumberCounts.slice(0,12).map((item) => <div className="transition-pocket" key={item.number}><span className={pocketBallClass(item.number)}>{item.number}</span><b>{item.count} times</b><small>{(item.rate * 100).toFixed(2)}%</small></div>)}</div> : <p className="empty">No occurrence with a following spin was found.</p>}
               {transitionAnalysis.mostFrequentRange && <p className="comparison">Most frequent {transitionAnalysis.mostFrequentRange.pocketCount}-number range: <b>{transitionAnalysis.mostFrequentRange.start}–{transitionAnalysis.mostFrequentRange.end}</b> · {(transitionAnalysis.mostFrequentRange.rate * 100).toFixed(2)}% observed vs {(transitionAnalysis.mostFrequentRange.theoreticalRate * 100).toFixed(2)}% baseline</p>}
-              <h3 className="transition-subheading">Four series among the following results</h3>
+              <h3 className="transition-subheading">Four sectors among the following results</h3>
               <div className="performance-table-wrap"><table className="performance-table"><thead><tr><th>Series</th><th>Hits</th><th>Observed</th><th>Baseline</th><th>Difference</th></tr></thead><tbody>
                 {transitionAnalysis.sectorCounts.map((sector) => <tr key={sector.id}><td>{sector.name}</td><td>{sector.hits}</td><td>{(sector.rate * 100).toFixed(2)}%</td><td>{(sector.theoreticalRate * 100).toFixed(2)}%</td><td className={sector.differenceFromBaseline >= 0 ? 'positive' : ''}>{sector.differenceFromBaseline >= 0 ? '+' : ''}{(sector.differenceFromBaseline * 100).toFixed(2)} pp</td></tr>)}
               </tbody></table></div>
