@@ -33,7 +33,7 @@ describe('walk-forward wheel neighbour performance', () => {
     const all = result.find((window) => window.label === 'All history')!;
     expect(all.evaluatedSpins).toBe(3);
     expect(all.sectors.map((sector) => sector.name)).toEqual([
-      'Voisins du Zéro', 'Tiers du Cylindre', 'Orphelins', 'Jeu Zéro',
+      'Neighbours of Zero', 'Thirds of the Wheel', 'Orphans', 'Zero Game',
     ]);
     const voisins = all.sectors.find((sector) => sector.id === 'voisins-du-zero')!;
     expect(voisins.hits).toBe(2);
