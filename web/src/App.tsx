@@ -82,6 +82,16 @@ export default function App() {
   const maxFrequency = Math.max(1, ...frequencies);
   const zeroCount = frequencies[0] ?? 0;
   const recent = details?.spins.slice(-12).reverse() ?? [];
+  const landingCandidates = useMemo(() => {
+    const history = details?.spins.slice(-120) ?? [];
+    const counts = Array<number>(37).fill(0);
+    history.forEach((spin) => { counts[spin.number] = (counts[spin.number] ?? 0) + 1; });
+    return counts.map((count, number) => ({ number, count, rate: history.length ? count / history.length : 0 }))
+      .filter((item) => item.count > 0)
+      .sort((a, b) => b.count - a.count || a.number - b.number)
+      .slice(0, 7);
+  }, [details]);
+
 
   async function createSession(event: FormEvent) {
     event.preventDefault();
@@ -268,6 +278,18 @@ export default function App() {
               <p>These are recorded consecutive outcomes, not a model prediction. Without wheel and ball angular speeds, the release position relative to the moving pockets and the final landing pocket cannot be calculated.</p>
             </div>
             <p className="disclaimer">Assumptions are not measurements. This timing profile can organise observations, but it cannot establish a repeatable physical landing relationship or a betting advantage.</p>
+            <div className="landing-estimate">
+              <div className="landing-heading"><div><p className="eyebrow">LAST 120 RESULTS · FREQUENCY RANKING</p><h3>Pictorial Landing Estimate</h3></div><span className="analysis-tag">EXPLORATORY</span></div>
+              <p className="section-copy">Gold rings mark the seven most frequent pockets in the latest 120 recorded outcomes. This is a recent-frequency shortlist, not a physical projection from the rotor.</p>
+              <div className="landing-visual">
+                <WheelDiagram latestNumber={details?.spins.at(-1)?.number ?? null} radius={0} candidateNumbers={landingCandidates.map((item) => item.number)} />
+                <div className="landing-rankings"><span className="mini-label">RANKED CANDIDATE POCKETS</span>
+                  {landingCandidates.length ? landingCandidates.map((item, index) => <div className="landing-rank" key={item.number}><b>#{index + 1}</b><span className={item.number === 0 ? 'result-ball zero' : 'result-ball'}>{item.number}</span><div><strong>{item.count} hits</strong><small>{(item.rate * 100).toFixed(1)}% of latest {Math.min(details?.spinCount ?? 0, 120)} results</small></div></div>) : <p className="empty">Add at least one result to display candidate pockets.</p>}
+                </div>
+              </div>
+              <div className="landing-timing-row"><div><span>35 s · fast settle</span><b>Same ranked shortlist</b></div><div><span>37.5 s · midpoint</span><b>Same ranked shortlist</b></div><div><span>40 s · slow settle</span><b>Same ranked shortlist</b></div></div>
+              <p className="disclaimer">The three timing scenarios cannot produce different landing pockets without wheel and ball speed measurements. The highlighted pockets are ranked only by frequency in the latest 120 outcomes; past results do not make them more likely on the next independent spin.</p>
+            </div>
           </section>
 
 
@@ -293,8 +315,9 @@ export default function App() {
 const EUROPEAN_WHEEL_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26] as const;
 const RED_POCKETS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
-function WheelDiagram({ latestNumber, radius }: { latestNumber: number | null; radius: number }) {
+function WheelDiagram({ latestNumber, radius, candidateNumbers = [] }: { latestNumber: number | null; radius: number; candidateNumbers?: number[] }) {
   const active = new Set<number>();
+  const candidates = new Set<number>(candidateNumbers);
   if (latestNumber !== null) {
     const center = EUROPEAN_WHEEL_ORDER.indexOf(latestNumber as typeof EUROPEAN_WHEEL_ORDER[number]);
     for (let offset = -radius; offset <= radius; offset += 1) {
@@ -303,7 +326,7 @@ function WheelDiagram({ latestNumber, radius }: { latestNumber: number | null; r
   }
   return <div className="wheel-diagram-wrap">
     <span className="mini-label">CIRCULAR WHEEL VIEW</span>
-    <svg className="wheel-diagram" viewBox="0 0 320 320" role="img" aria-label={latestNumber === null ? "European roulette wheel layout" : `European roulette wheel with radius ${radius} highlighted around ${latestNumber}`}>
+    <svg className="wheel-diagram" viewBox="0 0 320 320" role="img" aria-label={latestNumber === null ? "European roulette wheel layout" : `European roulette wheel with recent-frequency candidate pockets highlighted`}>
       <circle cx="160" cy="160" r="151" fill="#0b1522" stroke="#718397" strokeWidth="2" />
       <circle cx="160" cy="160" r="112" fill="#142331" stroke="#63788a" strokeWidth="2" />
       {EUROPEAN_WHEEL_ORDER.map((number, index) => {
@@ -313,17 +336,17 @@ function WheelDiagram({ latestNumber, radius }: { latestNumber: number | null; r
         const isActive = active.has(number);
         const fill = number === 0 ? "#26845a" : RED_POCKETS.has(number) ? "#a83b49" : "#18222e";
         return <g key={number}>
-          {isActive && <circle cx={x} cy={y} r="16" fill="none" stroke="#f2cf7d" strokeWidth="2.5" />}
+          {(isActive || candidates.has(number)) && <circle cx={x} cy={y} r="16" fill="none" stroke="#f2cf7d" strokeWidth={candidates.has(number) ? 3 : 2.5} />}
           <circle cx={x} cy={y} r="12" fill={fill} stroke={isActive ? "#f5d47f" : "#718397"} strokeWidth={isActive ? 2 : 0.8} />
           <text x={x} y={y + 3.2} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">{number}</text>
         </g>;
       })}
       <circle cx="160" cy="160" r="91" fill="#10202c" stroke="#3b5d62" strokeWidth="1.5" />
-      <text x="160" y="151" textAnchor="middle" fontSize="11" fill="#8ca4b5" letterSpacing="1">LATEST</text>
+      <text x="160" y="151" textAnchor="middle" fontSize="11" fill="#8ca4b5" letterSpacing="1">{candidateNumbers.length ? "LAST RESULT" : "LATEST"}</text>
       <text x="160" y="181" textAnchor="middle" fontSize="30" fontWeight="700" fill="#f1d18a">{latestNumber ?? "—"}</text>
-      <text x="160" y="199" textAnchor="middle" fontSize="9" fill="#91a5b8">{latestNumber === null ? "No spin yet" : `±${radius} wheel pockets`}</text>
+      <text x="160" y="199" textAnchor="middle" fontSize="9" fill="#91a5b8">{candidateNumbers.length ? `${candidateNumbers.length} ranked pockets` : latestNumber === null ? "No spin yet" : `±${radius} wheel pockets`}</text>
     </svg>
-    <span className="wheel-legend"><i /> Highlighted physical wheel window</span>
+    <span className="wheel-legend"><i /> {candidateNumbers.length ? "Recent-frequency candidates" : "Highlighted physical wheel window"}</span>
   </div>;
 }
 
