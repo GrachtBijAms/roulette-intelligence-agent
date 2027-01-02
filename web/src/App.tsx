@@ -51,7 +51,7 @@ export default function App() {
   async function refreshSessions(preferredId?: string) {
     const result = await api<{ sessions: Session[] }>('/sessions');
     setSessions(result.sessions);
-    const nextId = preferredId || activeId || result.sessions[0]?.id || '';
+    const nextId = preferredId !== undefined ? preferredId : activeId || result.sessions[0]?.id || '';
     if (nextId) setActiveId(nextId);
     else setDetails(null);
   }
@@ -199,6 +199,19 @@ export default function App() {
     finally { setBusy(false); }
   }
 
+  function exportSession() {
+    if (!details) return;
+    const backup = { name: details.name, exportedAt: new Date().toISOString(), spins: details.spins.map((spin) => spin.number) };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${details.name.trim().replace(/[^a-z0-9-_]+/gi, '-') || 'roulette-session'}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setMessage('Session backup exported as JSON.');
+  }
+
   async function undoLast() {
     if (!activeId) return;
     setBusy(true); setError(''); setMessage('');
@@ -258,7 +271,7 @@ export default function App() {
             </div>
             <div className="entry-row">
               <form className="spin-form" onSubmit={addSpin}><label htmlFor="spin-number">Add a spin</label><input id="spin-number" type="number" min="0" max="36" step="1" value={spinValue} onChange={(e) => setSpinValue(e.target.value)} placeholder="0–36" disabled={!activeId} /><button className="primary" disabled={!activeId || busy}>Add result</button></form>
-              <div className="import-control"><label className="secondary file-label">⇧ Import CSV / JSON (up to 100k)<input type="file" accept=".csv,.json,text/csv,application/json" disabled={!activeId || busy} onChange={(e) => { void importFile(e.target.files?.[0]); e.currentTarget.value = ''; }} /></label><button className="secondary" onClick={() => void undoLast()} disabled={!details?.spinCount || busy}>Undo latest</button></div>
+              <div className="import-control"><label className="secondary file-label">⇧ Import CSV / JSON (up to 100k)<input type="file" accept=".csv,.json,text/csv,application/json" disabled={!activeId || busy} onChange={(e) => { void importFile(e.target.files?.[0]); e.currentTarget.value = ''; }} /></label><button className="secondary" onClick={exportSession} disabled={!details || busy}>Export session</button><button className="secondary" onClick={() => void undoLast()} disabled={!details?.spinCount || busy}>Undo latest</button></div>
             </div>
           </section>
 
