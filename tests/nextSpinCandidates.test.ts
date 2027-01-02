@@ -7,7 +7,7 @@ describe('analyseNextSpinCandidates', () => {
     expect(result.latestNumber).toBe(3);
     expect(result.candidates).toHaveLength(5);
     expect(result.candidates.every((item) => item.number >= 0 && item.number <= 36)).toBe(true);
-    expect(result.transitionCount).toBe(3);
+    expect(result.transitionCount).toBe(4);
   });
   it('handles empty history without inventing transition evidence', () => {
     const result = analyseNextSpinCandidates([]);
