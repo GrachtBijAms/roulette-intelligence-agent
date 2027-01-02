@@ -47,7 +47,7 @@ SQLite data is stored in `data/roulette.sqlite` by default. Set `DATABASE_PATH` 
 - Create and switch between local roulette sessions.\n- Choose persistent IndexedDB storage or temporary in-memory session storage.\n- Keep persistent history on the same browser/device across browser restarts; temporary data is cleared when the page is refreshed or closed.\n- Clear persistent browser data with an explicit confirmation.
 - Record individual spin results from 0 to 36.
 - Import CSV or JSON spin history.
-- View observed number frequencies and recent results.
+- View observed number frequencies and recent results.\n- Rank an exploratory next-spin shortlist using recent frequency, historical transitions after the latest pocket, and physical wheel proximity. Scores are relative ranking points, not probabilities.
 - Compare observed even/odd, red/black, and first/second/third dozen rates with theoretical European roulette probabilities.
 - Identify the five hottest and five coldest pockets in the selected session, with observed and theoretical frequencies.
 - Analyse the four standard French wheel groups: Voisins du Zéro, Tiers du Cylindre (also called Petite Série / 5/8 Series), Orphelins, and Jeu Zéro.
