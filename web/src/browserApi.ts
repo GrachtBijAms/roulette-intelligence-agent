@@ -29,7 +29,6 @@ async function readPersistentState(): Promise<State> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(STATE_KEY);
-    request.onsuccess = () => resolve((request.result as State | undefined) ?? { sessions: [], spins: [], nextSpinId: 1 });
     request.onerror = () => reject(request.error ?? new Error('Could not read browser database.'));
     request.onsuccess = () => { resolve((request.result as State | undefined) ?? { sessions: [], spins: [], nextSpinId: 1 }); db.close(); };
   });
@@ -82,8 +81,7 @@ function sessionSummaries(state: State) {
 function addNumbers(state: State, sessionId: string, numbers: number[]) {
   if (!state.sessions.some((session) => session.id === sessionId)) throw new Error(`Session '${sessionId}' was not found.`);
   if (!numbers.length || numbers.length > 100000) throw new Error('Provide between 1 and 100,000 spin results.');
-  const current = state.spins.filter((spin) => spin.sessionId === sessionId);
-  let sequence = current.length ? Math.max(...current.map((spin) => spin.sequence)) + 1 : 1;
+  let sequence = state.spins.reduce((max, spin) => spin.sessionId === sessionId ? Math.max(max, spin.sequence) : max, 0) + 1;
   const createdAt = new Date().toISOString();
   for (const number of numbers) {
     if (!Number.isInteger(number) || number < 0 || number > 36) throw new Error('European roulette accepts integers from 0 to 36.');
