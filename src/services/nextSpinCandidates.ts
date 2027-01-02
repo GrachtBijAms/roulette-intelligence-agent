@@ -40,13 +40,13 @@ export function analyseNextSpinCandidates(spins: number[], candidateCount = 7, r
   const recent = spins.slice(-recentWindow);
   const recentCounts = Array<number>(37).fill(0);
   const transitionCounts = Array<number>(37).fill(0);
-  recent.forEach((number) => { recentCounts[number] += 1; });
+  recent.forEach((number) => { recentCounts[number] = (recentCounts[number] ?? 0) + 1; });
 
   let transitionCount = 0;
   if (latestNumber !== null) {
     for (let index = 0; index < spins.length - 1; index += 1) {
       if (spins[index] === latestNumber) {
-        transitionCounts[spins[index + 1]!] += 1;
+        const nextNumber = spins[index + 1]!;\n        transitionCounts[nextNumber] = (transitionCounts[nextNumber] ?? 0) + 1;
         transitionCount += 1;
       }
     }
