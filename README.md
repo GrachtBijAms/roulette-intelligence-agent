@@ -50,7 +50,7 @@ SQLite data is stored in `data/roulette.sqlite` by default. Set `DATABASE_PATH` 
 - View observed number frequencies and recent results.\n- Rank an exploratory next-spin shortlist using recent frequency, historical transitions after the latest pocket, and physical wheel proximity. Scores are relative ranking points, not probabilities.
 - Compare observed even/odd, red/black, and first/second/third dozen rates with theoretical European roulette probabilities.
 - Identify the five hottest and five coldest pockets in the selected session, with observed and theoretical frequencies.
-- Analyse the four standard French wheel groups: Voisins du Zéro, Tiers du Cylindre (also called Petite Série / 5/8 Series), Orphelins, and Jeu Zéro.
+- Analyse the four standard European wheel sectors in English: Neighbours of Zero, Thirds of the Wheel, Orphans, and Zero Game. French names are retained as alternate labels.
 - View observed sector hit rates against each sector's theoretical pocket-count baseline.
 - Adjust the physical wheel-neighbour radius around the latest result.
 - Compare walk-forward neighbour hit rates for radii 0–18 across the last 120 spins, last 500 spins, and all history.
@@ -118,7 +118,7 @@ npm run build
 
 ### Wheel sectors
 
-The sector analysis uses the European wheel order. The three main sectors (Voisins du Zéro, Tiers du Cylindre, and Orphelins) cover all 37 pockets without overlap. Jeu Zéro is a separate 7-pocket group that overlaps Voisins du Zéro. Petite Série, Small Series, and 5/8 Series are displayed as alternate names for Tiers du Cylindre, not as additional groups. The sector endpoint accepts `radius` from 0 to 18 (default 2) to return that many physical wheel neighbours on either side of the latest number, including the latest number itself. The neighbour-performance endpoint uses a walk-forward check: each previous spin defines a physical wheel window and the next spin is checked against it. It reports all radii across the last 120, last 500, and full-history windows. The radius with the largest observed excess over its own theoretical baseline is highlighted for exploration only; comparing many radii creates selection bias and does not establish future predictive value.
+The sector analysis uses the European wheel order. The three main sectors (Neighbours of Zero, Thirds of the Wheel, and Orphans) cover all 37 pockets without overlap. Zero Game is a separate 7-pocket group that overlaps Neighbours of Zero. The French names Voisins du Zéro, Tiers du Cylindre, Orphelins, and Jeu Zéro are retained as alternate labels. Petite Série, Small Series, and 5/8 Series are alternate names for Thirds of the Wheel, not additional groups. The sector endpoint accepts `radius` from 0 to 18 (default 2) to return that many physical wheel neighbours on either side of the latest number, including the latest number itself. The neighbour-performance endpoint uses a walk-forward check: each previous spin defines a physical wheel window and the next spin is checked against it. It reports all radii across the last 120, last 500, and full-history windows. The radius with the largest observed excess over its own theoretical baseline is highlighted for exploration only; comparing many radii creates selection bias and does not establish future predictive value.
 
 ## Statistical and data-source boundaries
 
@@ -142,7 +142,7 @@ The dashboard includes an exploratory fixed timing profile: the previous winning
 The dashboard highlights the seven most frequent pockets in the latest 120 recorded outcomes on the circular European wheel. The 35 s, 37.5 s, and 40 s settlement scenarios share the same frequency-ranked shortlist because the project does not have wheel or ball angular-speed measurements; timing alone cannot calculate a landing pocket. Treat this as a descriptive visualisation, not a physical prediction or betting signal.
 
 
-The walk-forward analysis also reports the four fixed French wheel series (Voisins du Zéro, Tiers du Cylindre / Petite Série / 5/8 Series, Orphelins, and Jeu Zéro) over the last 120, last 500, and all-history windows. Each next spin is checked against each predefined group; Jeu Zéro overlaps Voisins du Zéro, so the four hit rates are not additive.
+The walk-forward analysis also reports the four fixed French wheel series (Neighbours of Zero, Thirds of the Wheel / Tiers du Cylindre / Petite Série / 5/8 Series, Orphans, and Zero Game) over the last 120, last 500, and all-history windows. Each next spin is checked against each predefined group; Zero Game overlaps Neighbours of Zero, so the four hit rates are not additive.
 
 
 ### Conditional number transitions
