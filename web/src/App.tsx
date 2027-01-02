@@ -247,6 +247,30 @@ export default function App() {
             <p className="disclaimer">This is a historical walk-forward comparison, not a predictive model. Testing many radii and selecting the best after seeing the data creates selection bias; fair roulette spins remain independent. The theoretical baseline for radius r is (2r + 1) / 37.</p>
           </section>
 
+          <section className="panel physical-assumption-panel">
+            <div className="panel-heading"><div><p className="eyebrow">ASSUMPTION-BASED MODEL</p><h2>Physical Spin Timing Profile</h2></div><span className="analysis-tag">EXPLORATORY</span></div>
+            <p className="section-copy">A fixed timing profile based on the operating assumptions discussed. RPM is deliberately left unknown; this panel does not generate a predicted pocket.</p>
+            <div className="assumption-grid">
+              <div className="assumption-card"><span>Rotor reference</span><b>Previous winning pocket</b><small>Used as the next spin's starting reference</small></div>
+              <div className="assumption-card"><span>Starting positions</span><b>Repeatable</b><small>Wheel and ball start from assumed repeatable positions</small></div>
+              <div className="assumption-card"><span>Directions</span><b>Consistent</b><small>Wheel and ball directions assumed consistent</small></div>
+              <div className="assumption-card"><span>Rotation speeds</span><b>Unknown</b><small>No RPM value is assumed or inferred</small></div>
+            </div>
+            <div className="timing-scenarios">
+              <div className="timing-scenario-heading"><h3>Timing scenarios</h3><span>Seconds from spin start</span></div>
+              <div className="timing-line"><span>Betting window</span><b>0–30 s</b><i><em style={{ width: '75%' }} /></i></div>
+              <div className="timing-line"><span>Ball leaves track</span><b>≈25 s</b><i><em style={{ width: '62.5%' }} /></i></div>
+              {[10, 12.5, 15].map((settle) => <div className="timing-scenario" key={settle}><span>{settle === 12.5 ? 'Midpoint' : settle === 10 ? 'Fast settle' : 'Slow settle'}</span><b>{(25 + settle).toFixed(settle % 1 ? 1 : 0)} s</b><small>Ball settles {settle} s after leaving the track</small></div>)}
+            </div>
+            <div className="physical-observation">
+              <div><span className="mini-label">PREVIOUS RESULT · ROTOR REFERENCE</span><strong>{details?.spins.at(-2)?.number ?? '—'}</strong></div>
+              <div><span className="mini-label">LATEST RECORDED RESULT</span><strong>{details?.spins.at(-1)?.number ?? '—'}</strong></div>
+              <p>These are recorded consecutive outcomes, not a model prediction. Without wheel and ball angular speeds, the release position relative to the moving pockets and the final landing pocket cannot be calculated.</p>
+            </div>
+            <p className="disclaimer">Assumptions are not measurements. This timing profile can organise observations, but it cannot establish a repeatable physical landing relationship or a betting advantage.</p>
+          </section>
+
+
           <section className="panel backtest-panel">
             <div className="panel-heading"><div><p className="eyebrow">WALK-FORWARD ANALYSIS</p><h2>Range backtest</h2></div><span className="analysis-tag">NO LOOK-AHEAD</span></div>
             <p className="section-copy">At each step, the engine selects the most frequent contiguous numerical range using earlier spins only, then evaluates the next result.</p>
