@@ -25,6 +25,8 @@ describe('walk-forward range backtest', () => {
     expect(result.evaluatedSpins).toBe(4);
     expect(result.hits).toBe(4);
     expect(result.hitRate).toBe(1);
+    expect(result.longestWinStreak).toBe(4);
+    expect(result.longestMissStreak).toBe(0);
     expect(result.theoreticalHitRate).toBe(0.027);
   });
 
