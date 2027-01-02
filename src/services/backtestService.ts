@@ -16,6 +16,7 @@ export interface BacktestResult {
   expectedHitsAtRandom: number;
   liftVsRandom: number;
   longestMissStreak: number;
+  longestWinStreak: number;
   rollingWindow: number;
   rollingHitRates: number[];
   selectedRangeCounts: Array<{ start: number; end: number; selections: number }>;
@@ -55,6 +56,8 @@ export function runRangeBacktest(numbers: number[], options: BacktestOptions): B
   const hitFlags: boolean[] = [];
   let longestMissStreak = 0;
   let currentMissStreak = 0;
+  let longestWinStreak = 0;
+  let currentWinStreak = 0;
 
   for (let targetIndex = minHistorySpins; targetIndex < numbers.length; targetIndex += 1) {
     const historyCounts = Array<number>(37).fill(0);
@@ -77,8 +80,12 @@ export function runRangeBacktest(numbers: number[], options: BacktestOptions): B
     selectionCounts.set(bestStart, (selectionCounts.get(bestStart) ?? 0) + 1);
     const hit = numbers[targetIndex]! >= bestStart && numbers[targetIndex]! < bestStart + rangeSize;
     hitFlags.push(hit);
-    if (hit) currentMissStreak = 0;
-    else {
+    if (hit) {
+      currentMissStreak = 0;
+      currentWinStreak += 1;
+      longestWinStreak = Math.max(longestWinStreak, currentWinStreak);
+    } else {
+      currentWinStreak = 0;
       currentMissStreak += 1;
       longestMissStreak = Math.max(longestMissStreak, currentMissStreak);
     }
@@ -106,6 +113,7 @@ export function runRangeBacktest(numbers: number[], options: BacktestOptions): B
     expectedHitsAtRandom: Number((evaluatedSpins * theoreticalHitRate).toFixed(2)),
     liftVsRandom: Number((hitRate - theoreticalHitRate).toFixed(4)),
     longestMissStreak,
+    longestWinStreak,
     rollingWindow,
     rollingHitRates,
     selectedRangeCounts: [...selectionCounts.entries()]
